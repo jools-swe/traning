@@ -261,3 +261,5 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .banner.pulse { animation: banner-pulse .6s ease; }
 @keyframes banner-pulse { 0% { transform: scale(.85); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .banner.pulse { animation: none; } }
+
+.version { text-align: center; font-size: 13px; margin-top: 32px; }

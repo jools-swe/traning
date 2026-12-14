@@ -7,6 +7,9 @@
    Ingen nätverkstrafik, inga tredjepartsberoenden.
    ========================================================= */
 
+// Höj vid varje ny version – syns längst ner under inställningar.
+const APP_VERSION = '2026-12-14b';
+
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
 const MAX_IMPORT_BYTES = 200_000;
@@ -984,6 +987,7 @@ async function importData(file) {
 /* ---------- Start ---------- */
 
 function init() {
+  $('app-version').textContent = `Version ${APP_VERSION}`;
   Figures.mount($('run-figure'));
   $('start').addEventListener('click', startWorkout);
   $('open-settings').addEventListener('click', () => { settingsTab = config.mode; renderSettings(); show('settings'); });

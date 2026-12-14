@@ -93,7 +93,7 @@ Tips:
 - **Ångra:** `git restore fil` slänger ändringar som inte är committade. `git log --oneline` visar historiken.
 - **Större experiment** gör du i en gren: `git switch -c ny-grej`. Om det blir bra kör du `git switch main` och sedan `git merge ny-grej`.
 
-**Uppdateringar på telefonen:** appen visar först den sparade versionen och hämtar sedan den nya i bakgrunden. Efter en push öppnar du appen, stänger den helt och öppnar den igen. Om något verkar fastna, höj `CACHE`-versionen i `sw.js` (t.ex. `traning-v2`) och pusha.
+**Uppdateringar på telefonen:** appen hämtar alltid senaste versionen när du har nät och använder den sparade bara offline. Efter en push räcker det att stänga appen helt och öppna den igen. GitHub Pages kan ligga upp till 10 minuter efter. Vilken version du kör står längst ner under inställningarna. Höj `APP_VERSION` överst i `app.js` vid varje ny version, så ser du direkt om telefonen har fått den.
 
 ---
 
