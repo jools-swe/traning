@@ -263,3 +263,20 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 @media (prefers-reduced-motion: reduce) { .banner.pulse { animation: none; } }
 
 .version { text-align: center; font-size: 13px; margin-top: 32px; }
+
+/* ---------- Historik: tryck för att se upplägget ---------- */
+.small { font-size: 13px; }
+.hist-list { display: grid; gap: 2px; margin: 0 -8px; }
+.hist-item summary {
+  list-style: none; display: flex; justify-content: space-between; gap: 12px; align-items: baseline;
+  padding: 10px 8px; border-radius: 10px; cursor: pointer; font-size: 15px; font-variant-numeric: tabular-nums;
+}
+.hist-item summary::-webkit-details-marker { display: none; }
+.hist-item summary::after { content: "›"; color: var(--muted); margin-left: 4px; transition: transform .15s; }
+.hist-item[open] summary::after { transform: rotate(90deg); }
+.hist-item[open] summary, .hist-item summary:active { background: var(--surface-2); }
+.hist-date { color: var(--muted); white-space: nowrap; }
+.hist-score { margin-left: auto; text-align: right; }
+.hist-body { padding: 8px 8px 12px; display: grid; gap: 8px; font-size: 15px; }
+.hist-ex { margin: 0; padding-left: 22px; display: grid; gap: 3px; }
+.link-btn.danger { color: var(--danger); }
