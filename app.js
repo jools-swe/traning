@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-14i';
+const APP_VERSION = '2026-12-14j';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -956,16 +956,46 @@ function renderAmrapHistory() {
   box.replaceChildren(...[
     currentGroup,
     otherBlock,
-    el('button', { type: 'button', class: 'link-btn danger', text: 'Rensa alla resultat', onclick: () => {
-      if (!confirm('Radera alla sparade resultat?')) return;
-      history = [];
-      saveHistory();
-      renderAmrapHistory();
-    } }),
   ].filter(Boolean));
 }
 
 let otherSetupsOpen = false;
+
+/* ---------- Sheets (bottenpaneler) ---------- */
+
+let openSheetEl = null;
+
+function openSheet(id) {
+  const wrap = $(id);
+  wrap.hidden = false;
+  requestAnimationFrame(() => wrap.classList.add('open'));
+  openSheetEl = wrap;
+  wrap.querySelector('.sheet-btn')?.focus();
+}
+
+function closeSheet() {
+  const wrap = openSheetEl;
+  if (!wrap) return;
+  openSheetEl = null;
+  wrap.classList.remove('open');
+  setTimeout(() => { wrap.hidden = true; }, 220);
+}
+
+function setupSheets() {
+  for (const n of document.querySelectorAll('.sheet-wrap [data-close]')) n.addEventListener('click', closeSheet);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+
+  $('history-menu').addEventListener('click', () => openSheet('sheet-history'));
+  $('clear-history').addEventListener('click', () => {
+    if (!history.length) { closeSheet(); return; }
+    if (!confirm(`Radera alla ${history.length} sparade pass? Det går inte att ångra.`)) return;
+    history = [];
+    saveHistory();
+    closeSheet();
+    renderAmrapHistory();
+    renderHome();
+  });
+}
 
 /* ---------- Inställningar: Eget pass ---------- */
 
@@ -1156,6 +1186,7 @@ function init() {
   $('run-skip').addEventListener('click', onSkip);
   $('run-back').addEventListener('click', onBack);
   setupHoldToQuit();
+  setupSheets();
 
   for (const b of $('tabs').children) b.addEventListener('click', () => { settingsTab = b.dataset.tab; renderTabs(); });
   for (const b of document.querySelectorAll('.active-btn')) {
