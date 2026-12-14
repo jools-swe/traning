@@ -77,6 +77,16 @@ git push -u origin main
 
 ---
 
+## Uppdatera med en ny version från Claude (enklast)
+
+1. Ladda ner `traning.zip` (låt den ligga i Hämtade filer).
+2. Kör i Terminal:
+   ```bash
+   bash ~/Documents/traning/uppdatera.sh "Vad som ändrats"
+   ```
+   Skriptet hittar själv den senaste nedladdningen, oavsett om den är uppackad eller heter `traning (1).zip`. Sedan kopierar det in filerna, committar, pushar och städar upp i Hämtade filer.
+3. Stäng appen helt på telefonen och öppna den igen. Kolla versionen längst ner under kugghjulet.
+
 ## Vardagsflödet: ändra, committa, pusha
 
 ```bash

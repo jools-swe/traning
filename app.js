@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-14j';
+const APP_VERSION = '2026-12-14m';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -344,7 +344,7 @@ function allowSleep() {
 
 /* ---------- Vyer ---------- */
 
-const views = ['home', 'run', 'done', 'settings'];
+const views = ['home', 'run', 'done', 'settings', 'exercises'];
 function show(name) {
   for (const v of views) $(`view-${v}`).hidden = v !== name;
   window.scrollTo(0, 0);
@@ -821,30 +821,66 @@ function renderAmrapSettings() {
   );
 }
 
+// Övningslistan i inställningarna är bara en lista. Ändringar görs via kugghjulet.
 function renderAmrapList() {
-  const list = config.amrap.exercises;
-  $('amrap-list').replaceChildren(...(list.length ? list.map((name, i) => {
-    const input = el('input', { type: 'text', value: name, maxlength: LIMITS.name, autocomplete: 'off', enterkeyhint: 'done', 'aria-label': `Övning ${i + 1}` });
-    input.addEventListener('input', () => { list[i] = cleanName(input.value); persist(); });
-    input.addEventListener('change', renderAmrapHistory);
+  const names = amrapNames();
+  $('amrap-list').replaceChildren(...(names.length
+    ? names.map((name, i) => el('div', { class: 'ex-row' },
+        el('span', { class: 'name-num', text: String(i + 1) }),
+        el('span', { class: 'ex-name', text: name }),
+      ))
+    : [el('p', { class: 'empty', text: 'Inga övningar än – tryck på kugghjulet för att lägga till.' })]));
+}
+
+/* ---------- Redigera AMRAP-övningar (eget läge med Avbryt/Spara) ---------- */
+
+let exDraft = null;
+let settingsScrollY = 0;
+
+function openExerciseEditor() {
+  exDraft = config.amrap.exercises.map((n) => n.trim()).filter(Boolean);
+  settingsScrollY = window.scrollY;
+  renderExDraft();
+  show('exercises');
+}
+
+function renderExDraft(focusLast = false) {
+  const list = exDraft;
+  $('ex-edit-list').replaceChildren(...(list.length ? list.map((name, i) => {
+    const input = el('input', { type: 'text', value: name, maxlength: LIMITS.name, autocomplete: 'off', enterkeyhint: 'done', placeholder: 'Namn på övning', 'aria-label': `Övning ${i + 1}` });
+    input.addEventListener('input', () => { list[i] = cleanName(input.value); });
     return el('div', { class: 'name-row' },
       el('span', { class: 'name-num', text: String(i + 1) }),
       input,
       el('button', { type: 'button', class: 'mini-btn', text: '↑', 'aria-label': 'Flytta upp', disabled: i === 0,
-        onclick: () => { [list[i - 1], list[i]] = [list[i], list[i - 1]]; persist(); renderAmrapList(); } }),
+        onclick: () => { [list[i - 1], list[i]] = [list[i], list[i - 1]]; renderExDraft(); } }),
       el('button', { type: 'button', class: 'mini-btn del', text: '✕', 'aria-label': 'Ta bort',
-        onclick: () => { if (!name.trim() || confirm(`Ta bort ${name.trim()}?`)) { list.splice(i, 1); persist(); renderAmrapList(); renderAmrapHistory(); } } }),
+        onclick: () => { list.splice(i, 1); renderExDraft(); } }),
     );
-  }) : [el('p', { class: 'empty', text: 'Inga övningar än.' })]));
+  }) : [el('p', { class: 'empty', text: 'Inga övningar. Lägg till minst en.' })]));
+  if (focusLast) $('ex-edit-list').lastElementChild?.querySelector('input')?.focus();
 }
 
-function addAmrapExercise() {
-  if (config.amrap.exercises.length >= LIMITS.items) return;
-  config.amrap.exercises.push('');
+function closeExerciseEditor() {
+  exDraft = null;
+  renderSettings();
+  show('settings');
+  window.scrollTo(0, settingsScrollY);
+}
+
+function saveExercises() {
+  const cleaned = exDraft.map((n) => cleanName(n).trim()).filter(Boolean);
+  if (!cleaned.length) { alert('Lägg till minst en övning.'); return; }
+  config.amrap.exercises = cleaned;
   persist();
-  renderAmrapHistory();
-  renderAmrapList();
-  $('amrap-list').lastElementChild?.querySelector('input')?.focus();
+  closeExerciseEditor();
+}
+
+function cancelExercises() {
+  const before = normList(amrapNames()) + '|' + amrapNames().join('|');
+  const after = normList(exDraft.map((n) => n.trim()).filter(Boolean)) + '|' + exDraft.map((n) => n.trim()).filter(Boolean).join('|');
+  if (before !== after && !confirm('Släng ändringarna?')) return;
+  closeExerciseEditor();
 }
 
 function histRow(left, right) {
@@ -1193,7 +1229,14 @@ function init() {
     b.addEventListener('click', () => { config.mode = b.dataset.mode; persist(); renderTabs(); });
   }
   for (const b of document.querySelectorAll('[data-add]')) b.addEventListener('click', () => addItem(b.dataset.add));
-  $('amrap-add').addEventListener('click', addAmrapExercise);
+  $('edit-exercises').addEventListener('click', openExerciseEditor);
+  $('ex-save').addEventListener('click', saveExercises);
+  $('ex-cancel').addEventListener('click', cancelExercises);
+  $('ex-add').addEventListener('click', () => {
+    if (exDraft.length >= LIMITS.items) return;
+    exDraft.push('');
+    renderExDraft(true);
+  });
 
   $('export').addEventListener('click', exportData);
   $('import').addEventListener('click', () => $('import-file').click());

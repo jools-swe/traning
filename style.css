@@ -10,6 +10,10 @@
   --danger: #ff5c7a;
   --radius: 16px;
   --safe-t: env(safe-area-inset-top, 0px);
+  /* Extra luft under statusfältet: iOS 26 suddar ut överkanten av skärmen.
+     Innehållet ligger under den zonen. Justera här om det behövs. */
+  --edge: 32px;
+  --top: calc(var(--safe-t) + var(--edge));
   --safe-b: env(safe-area-inset-bottom, 0px);
   color-scheme: dark;
 }
@@ -34,12 +38,12 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 
 .view {
   min-height: 100dvh;
-  padding: calc(var(--safe-t) + 16px) 20px calc(var(--safe-b) + 16px);
+  padding: calc(var(--top) + 16px) 20px calc(var(--safe-b) + 16px);
 }
 
 /* ---------- Start ---------- */
 .home { display: grid; place-items: center; align-content: center; gap: 28px; position: relative; }
-.corner { position: absolute; top: calc(var(--safe-t) + 12px); right: 12px; }
+.corner { position: absolute; top: calc(var(--top) + 4px); right: 12px; }
 .icon-btn { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; color: var(--muted); }
 .icon-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .icon-btn:active { background: var(--surface); }
@@ -61,7 +65,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .summary { font-size: 15px; text-align: center; min-height: 1.2em; }
 
 /* ---------- Pass ---------- */
-.run { display: grid; grid-template-rows: auto 1fr auto; padding-top: var(--safe-t); }
+.run { display: grid; grid-template-rows: auto 1fr auto; padding-top: var(--top); }
 .run-top { display: flex; justify-content: space-between; align-items: center; padding-top: 4px; font-size: 15px; font-variant-numeric: tabular-nums; }
 
 .hold { position: relative; }
@@ -118,10 +122,9 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .settings-top {
   display: flex; justify-content: space-between; align-items: center;
   position: sticky; top: 0; z-index: 2;
-  margin: calc(-1 * (var(--safe-t) + 16px)) -20px 0;
-  padding: calc(var(--safe-t) + 12px) 20px 12px;
-  background: rgba(10, 19, 36, .88);
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  margin: calc(-1 * (var(--top) + 16px)) -20px 0;
+  padding: calc(var(--top) + 12px) 20px 12px;
+  background: var(--bg);
 }
 .settings-top h1 { font-size: 28px; font-weight: 800; }
 .group { margin-top: 28px; }
@@ -357,3 +360,18 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .sheet-btn.danger { color: var(--danger); }
 .sheet-btn.cancel { border-radius: 14px; color: var(--text); }
 @media (prefers-reduced-motion: reduce) { .sheet, .sheet-backdrop { transition: none; } }
+
+/* Solid list i bakgrundsfärg över zonen som iOS suddar – då finns inget att sudda. */
+body::before {
+  content: ""; position: fixed; top: 0; left: 0; right: 0; height: var(--top);
+  background: var(--bg); z-index: 5; pointer-events: none;
+}
+
+/* ---------- Övningar: skrivskyddad lista + redigeringsläge ---------- */
+.ex-list { gap: 0; padding: 6px 16px; }
+.ex-row { display: flex; align-items: baseline; gap: 10px; padding: 11px 0; font-size: 17px; }
+.ex-row + .ex-row { border-top: 1px solid var(--line); }
+.ex-name { overflow-wrap: anywhere; }
+#view-exercises .settings-top h1 { font-size: 20px; }
+.ex-hint { margin: 16px 4px 14px; }
+#ex-edit-list { gap: 8px; }
