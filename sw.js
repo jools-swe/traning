@@ -1,7 +1,7 @@
 'use strict';
 
 // Byt version när du vill tvinga fram en helt ren cache.
-const CACHE = 'traning-v3';
+const CACHE = 'traning-v6';
 const ASSETS = [
   './',
   './index.html',

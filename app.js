@@ -122,6 +122,7 @@ function cleanResult(o) {
     r: clampInt(o.r, 0, 999, 0),
     x: clampInt(o.x, 0, 99, 0),
     n: clampInt(o.n, 1, 99, 6),
+    e: o.e == null ? null : clampInt(o.e, 1, min * 60, null), // avslutat tidigt efter e sekunder
   };
 }
 
@@ -281,6 +282,8 @@ function beep(kind = 'short') {
     else if (kind === 'tick') tone(660, 0.05, 0, 0.35);           // bekräftar tryck
     else if (kind === 'round') { tone(990, 0.08, 0, 0.6); tone(1320, 0.12, 0.1, 0.6); } // ny runda
     else if (kind === 'warn') { tone(880, 0.15); tone(880, 0.15, 0.25); }            // 1 min kvar
+    else if (kind === 'near') { tone(1175, 0.1, 0.18, 0.7); tone(1568, 0.16, 0.32, 0.7); } // nära rekord
+    else if (kind === 'record') { tone(1047, 0.12, 0.18); tone(1319, 0.12, 0.33); tone(1568, 0.5, 0.48); } // rekord slaget
   } catch { /* ignorera */ }
 }
 
@@ -363,7 +366,11 @@ function quitWorkout() {
   show('home');
 }
 
-function showDone({ score = '', summary = '', badge = '' }) {
+let doneResult = null;
+
+function showDone({ score = '', summary = '', badge = '', result = null }) {
+  doneResult = result;
+  $('done-discard').hidden = !result;
   $('done-score').textContent = score;
   $('done-score').hidden = !score;
   $('done-summary').textContent = summary;
@@ -409,6 +416,7 @@ function startAmrap() {
     totalMs: a.minutes * 60_000, phase: 'prep', endAt: now() + config.prep * 1000,
     ex: 0, round: 0, lockUntil: 0, lastBeep: null, shownSec: null, warned: false,
     best: bestFor(a.minutes),
+    pinged: { round: false, one: false, beat: false },
   });
   if (config.prep <= 0) amrapBeginWork();
   else renderAmrap();
@@ -428,6 +436,7 @@ function amrapNext() {
   if (run.ex >= run.names.length) { run.ex = 0; run.round += 1; beep('round'); } else beep('tick');
   run.lockUntil = now() + TAP_LOCK_MS;
   renderAmrap();
+  renderBanner(true);
 }
 
 function amrapBack() {
@@ -443,26 +452,79 @@ function renderAmrap() {
   const n = run.names.length;
   v.dataset.kind = prep ? 'prep' : 'amrap';
   v.classList.remove('paused');
+  v.classList.add('amrap-layout');
 
-  $('run-count').textContent = run.best ? `Rekord ${fmtScore(run.best)}` : `AMRAP ${run.minutes} min`;
+  // Överst: passets ramar + tiden. I mitten: runda, övning och nästa.
+  $('run-count').textContent = joinDot(`AMRAP ${run.minutes} min`, `${run.reps} reps`, fmtKg(run.weight));
+  $('run-clock').hidden = false;
   $('run-title').hidden = false;
+  $('run-value').hidden = !prep; // stor siffra bara under nedräkningen innan start
+  $('run-next').textContent = '';
+
   if (prep) {
     $('run-label').textContent = 'Gör dig redo';
-    $('run-title').textContent = `AMRAP ${run.minutes} min`;
-    $('run-sub').textContent = joinDot(`${run.reps} reps`, fmtKg(run.weight));
-    $('run-next').textContent = `Först: ${run.names[0]}`;
+    $('run-title').textContent = run.names[0];
+    $('run-sub').textContent = n > 1 ? `Sedan: ${run.names[1]}` : '';
     $('run-hint').textContent = '';
   } else {
     $('run-label').textContent = `Runda ${run.round + 1} · ${run.ex + 1}/${n}`;
     $('run-title').textContent = run.names[run.ex];
-    $('run-sub').textContent = joinDot(`${run.reps} reps`, fmtKg(run.weight));
-    $('run-next').textContent = `Nästa: ${run.names[(run.ex + 1) % n]}`;
+    $('run-sub').textContent = `Nästa: ${run.names[(run.ex + 1) % n]}`;
     $('run-hint').textContent = run.round === 0 && run.ex === 0 ? 'Tryck när du är klar' : '';
   }
   $('run-back').classList.toggle('invisible', prep || (run.round === 0 && run.ex === 0));
   showFigure(prep ? run.names[0] : run.names[run.ex]);
+  renderBanner(false);
   run.shownSec = null;
   renderAmrapClock();
+}
+
+/* ---------- AMRAP: rekordjakt ---------- */
+
+const amrapDone = () => run.round * run.names.length + run.ex;           // klara övningar totalt
+const amrapTarget = () => run.best.r * run.names.length + run.best.x;    // rekordet i samma mått
+
+// Under timern: rekordet och om du ligger före/efter rekordtakten (jämn takt över hela passet).
+function renderRecordInfo() {
+  const box = $('run-record');
+  if (!run.best) { box.hidden = true; return; }
+  box.hidden = false;
+  const done = amrapDone();
+  const target = amrapTarget();
+  const elapsed = run.phase === 'work' ? run.totalMs - Math.max(0, run.endAt - now()) : 0;
+  let pace = null;
+  if (done > target) pace = el('span', { class: 'pace ahead', text: 'slaget!' });
+  else if (elapsed >= 30_000) {
+    const d = Math.round(done - (target * elapsed) / run.totalMs);
+    if (d === 0) pace = el('span', { class: 'pace', text: 'i rekordtakt' });
+    else pace = el('span', { class: `pace ${d > 0 ? 'ahead' : 'behind'}`, text: d > 0 ? `▲ ${d} före` : `▼ ${-d} efter` });
+  }
+  box.replaceChildren(`Rekord ${fmtScore(run.best)}`, ...(pace ? [' · ', pace] : []));
+}
+
+// Banner i mitten när du närmar dig rekordet + ping vid varje tröskel (en gång per pass).
+function renderBanner(fromTap) {
+  const b = $('run-banner');
+  if (!run.best || run.phase !== 'work') { b.hidden = true; return; }
+  const n = run.names.length;
+  const done = amrapDone();
+  const target = amrapTarget();
+  const left = target + 1 - done; // övningar kvar tills rekordet är slaget
+  let text = '';
+  let level = '';
+  if (left <= 0) { text = `Nytt rekord! +${done - target}`; level = 'beat'; }
+  else if (left === 1) { text = 'En till – så är rekordet ditt!'; level = 'strong'; }
+  else if (left <= n) { text = `${left} övningar kvar till rekord`; level = 'near'; }
+  b.hidden = !text;
+  b.textContent = text;
+  b.dataset.level = level;
+  if (!fromTap || !text) return;
+  b.classList.remove('pulse');
+  void b.offsetWidth; // starta om animationen
+  b.classList.add('pulse');
+  if (left <= 0 && !run.pinged.beat) { run.pinged.beat = true; beep('record'); }
+  else if (left === 1 && !run.pinged.one) { run.pinged.one = true; beep('near'); }
+  else if (left > 1 && !run.pinged.round) { run.pinged.round = true; beep('near'); }
 }
 
 function renderAmrapClock() {
@@ -470,10 +532,15 @@ function renderAmrapClock() {
   const sec = Math.ceil(rem / 1000);
   if (sec === run.shownSec) return;
   run.shownSec = sec;
-  $('run-value').textContent = fmtTime(sec);
   const work = run.phase === 'work';
-  $('run-progress').style.width = work ? `${(1 - rem / run.totalMs) * 100}%` : '0%';
+  if (work) {
+    $('run-clock').textContent = fmtTime(sec);
+  } else {
+    $('run-clock').textContent = fmtTime(run.totalMs / 1000);
+    $('run-value').textContent = String(sec);
+  }
   $('view-run').classList.toggle('final', work && rem <= 60_000);
+  renderRecordInfo();
 }
 
 function amrapTick() {
@@ -488,8 +555,9 @@ function amrapTick() {
   renderAmrapClock();
 }
 
-function finishAmrap() {
-  const result = { d: new Date().toISOString(), min: run.minutes, kg: run.weight, r: run.round, x: run.ex, n: run.names.length };
+function finishAmrap(early = false) {
+  const elapsedS = Math.round((run.totalMs - Math.max(0, run.endAt - now())) / 1000);
+  const result = { d: new Date().toISOString(), min: run.minutes, kg: run.weight, r: run.round, x: run.ex, n: run.names.length, e: early ? Math.max(1, elapsedS) : null };
   const prevBest = run.best;
   history.push(result);
   if (history.length > MAX_HISTORY) history = history.slice(-MAX_HISTORY);
@@ -500,7 +568,7 @@ function finishAmrap() {
   if (!prevBest) badge = 'Första resultatet på den här tiden';
   else if (better(result, prevBest)) badge = 'Nytt rekord!';
   else badge = `Rekord: ${fmtScore(prevBest)}`;
-  showDone({ score: fmtScore(result), summary: joinDot(`AMRAP ${result.min} min`, fmtKg(result.kg)), badge });
+  showDone({ score: fmtScore(result), summary: joinDot(`AMRAP ${result.min} min`, fmtKg(result.kg), early && `avslutat efter ${fmtTime(result.e)}`), badge, result });
 }
 
 /* ---------- Eget pass ---------- */
@@ -532,13 +600,16 @@ function renderStep() {
   const view = $('view-run');
   view.dataset.kind = st.kind;
   view.classList.toggle('paused', run.paused);
-  view.classList.remove('final');
+  view.classList.remove('final', 'amrap-layout');
+  $('run-clock').hidden = true;
+  $('run-record').hidden = true;
+  $('run-banner').hidden = true;
+  $('run-value').hidden = false;
 
   const workTotal = run.steps.filter((s) => s.kind === 'work').length;
   let pos = run.steps.slice(0, run.i + 1).filter((s) => s.kind === 'work').length;
   if (st.kind !== 'work') pos += 1; // under vila: visa numret på det som kommer
   $('run-count').textContent = `${Math.min(pos, workTotal)} / ${workTotal}`;
-  $('run-progress').style.width = `${(run.i / run.steps.length) * 100}%`;
 
   $('run-label').textContent = st.label;
   $('run-title').textContent = st.title;
@@ -603,6 +674,13 @@ function finishCustom() {
 }
 
 /* Avsluta kräver att man håller inne X – så man inte råkar avbryta. */
+// AMRAP: avsluta tidigt och spara det du hunnit. Annars: avbryt utan att spara.
+function onQuit() {
+  if (!run) return;
+  if (run.type === 'amrap' && run.phase === 'work' && (run.round > 0 || run.ex > 0)) finishAmrap(true);
+  else quitWorkout();
+}
+
 function setupHoldToQuit() {
   const btn = $('run-quit');
   let timer = null;
@@ -610,10 +688,10 @@ function setupHoldToQuit() {
   btn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     btn.classList.add('holding');
-    timer = setTimeout(() => { cancel(); quitWorkout(); }, HOLD_TO_QUIT_MS);
+    timer = setTimeout(() => { cancel(); onQuit(); }, HOLD_TO_QUIT_MS);
   });
   btn.addEventListener('pointerup', () => {
-    if (timer && run) $('run-hint').textContent = 'Håll inne ✕ för att avsluta';
+    if (timer && run) $('run-hint').textContent = 'Håll inne för att avsluta';
     cancel();
   });
   btn.addEventListener('pointerleave', cancel);
@@ -744,7 +822,7 @@ function renderAmrapHistory() {
     const b = bestFor(m);
     return histRow(`${m} min`, b ? joinDot(fmtScore(b), fmtKg(b.kg), fmtDate(b.d)) : '–');
   });
-  const recent = history.slice(-5).reverse().map((h) => histRow(joinDot(fmtDate(h.d), `${h.min} min`), joinDot(fmtScore(h), fmtKg(h.kg))));
+  const recent = history.slice(-5).reverse().map((h) => histRow(joinDot(fmtDate(h.d), `${h.min} min`), joinDot(fmtScore(h), fmtKg(h.kg), h.e && `stopp ${fmtTime(h.e)}`)));
   box.replaceChildren(
     el('h3', { text: 'Rekord' }), ...records,
     el('h3', { text: 'Senaste' }), ...recent,
@@ -911,6 +989,15 @@ function init() {
   $('open-settings').addEventListener('click', () => { settingsTab = config.mode; renderSettings(); show('settings'); });
   $('close-settings').addEventListener('click', () => { saveConfig(); renderHome(); show('home'); });
   $('done-close').addEventListener('click', () => { renderHome(); show('home'); });
+  $('done-discard').addEventListener('click', () => {
+    if (doneResult && confirm('Radera resultatet från det här passet?')) {
+      history = history.filter((h) => h !== doneResult);
+      saveHistory();
+      doneResult = null;
+      renderHome();
+      show('home');
+    }
+  });
 
   $('run-stage').addEventListener('click', onStageTap);
   $('run-skip').addEventListener('click', onSkip);

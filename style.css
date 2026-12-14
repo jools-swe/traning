@@ -61,9 +61,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .summary { font-size: 15px; text-align: center; min-height: 1.2em; }
 
 /* ---------- Pass ---------- */
-.run { display: grid; grid-template-rows: auto auto 1fr auto; padding-top: var(--safe-t); }
-.progress { height: 3px; background: var(--line); margin: 0 -20px; }
-.progress-fill { height: 100%; width: 0; background: var(--accent); transition: width .3s ease; }
+.run { display: grid; grid-template-rows: auto 1fr auto; padding-top: var(--safe-t); }
 .run-top { display: flex; justify-content: space-between; align-items: center; padding-top: 4px; font-size: 15px; font-variant-numeric: tabular-nums; }
 
 .hold { position: relative; }
@@ -226,3 +224,40 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .fig-ground { stroke: var(--line); stroke-width: 3; stroke-linecap: round; }
 .run.has-figure .value { font-size: clamp(72px, 22vw, 24vh); }
 .run.has-figure .stage { gap: 6px; }
+
+/* ---------- AMRAP-layout: tid överst, fokus på runda/övning/nästa ---------- */
+.run-top { align-items: flex-start; padding-top: 8px; }
+.run-meta { display: grid; gap: 2px; }
+.clock { font-size: 40px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.run-record { font-size: 14px; }
+.run.final .clock { color: var(--accent); }
+
+.run.amrap-layout .label { font-size: clamp(18px, 5vw, 22px); letter-spacing: .12em; }
+.run.amrap-layout .title { font-size: clamp(40px, 12vw, 68px); }
+.run.amrap-layout .sub { font-size: clamp(20px, 6vw, 28px); margin-top: 10px; }
+.run.amrap-layout .value { font-size: clamp(80px, 26vw, 24vh); color: var(--accent); }
+.run.amrap-layout .figure { height: clamp(140px, 30vh, 260px); }
+
+/* ---------- Avsluta-knapp (AMRAP: håll inne för att avsluta tidigt) ---------- */
+.quit-text { display: none; }
+.run.amrap-layout #run-quit { width: auto; height: 44px; padding: 0 16px; border-radius: 999px; background: var(--surface); color: var(--text); font-size: 15px; font-weight: 600; gap: 6px; grid-auto-flow: column; }
+.run.amrap-layout #run-quit svg { width: 16px; height: 16px; }
+.run.amrap-layout #run-quit .quit-text { display: inline; }
+.run.amrap-layout #run-quit.hold::after { border-radius: 999px; inset: 0; }
+.run.amrap-layout #run-quit.holding { color: var(--danger); }
+.done .link-btn { justify-self: center; margin-top: 4px; }
+
+/* ---------- Rekordjakt ---------- */
+.pace { font-weight: 600; }
+.pace.ahead { color: var(--accent); }
+.pace.behind { color: #ffb84d; }
+
+.banner {
+  padding: 8px 16px; border-radius: 999px; font-size: 16px; font-weight: 700;
+  border: 1px solid var(--accent); color: var(--accent); margin-bottom: 6px;
+}
+.banner[data-level="strong"] { background: rgba(61, 255, 139, .14); font-size: 18px; }
+.banner[data-level="beat"] { background: var(--accent); color: var(--accent-ink); font-size: 20px; box-shadow: 0 0 40px rgba(61, 255, 139, .45); }
+.banner.pulse { animation: banner-pulse .6s ease; }
+@keyframes banner-pulse { 0% { transform: scale(.85); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .banner.pulse { animation: none; } }

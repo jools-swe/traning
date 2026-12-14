@@ -34,14 +34,19 @@
 
   <!-- PASS -->
   <main id="view-run" class="view run" hidden>
-    <div class="progress"><div id="run-progress" class="progress-fill"></div></div>
     <header class="run-top">
-      <span id="run-count" class="muted"></span>
+      <div class="run-meta">
+        <span id="run-count" class="muted"></span>
+        <span id="run-clock" class="clock" hidden></span>
+        <span id="run-record" class="muted run-record" hidden></span>
+      </div>
       <button id="run-quit" class="icon-btn hold" aria-label="Avsluta (håll inne)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        <span class="quit-text">Avsluta</span>
       </button>
     </header>
     <section id="run-stage" class="stage">
+      <p id="run-banner" class="banner" hidden aria-live="polite"></p>
       <svg id="run-figure" class="figure" hidden aria-hidden="true" focusable="false"></svg>
       <p id="run-label" class="label"></p>
       <h1 id="run-title" class="title"></h1>
@@ -63,6 +68,7 @@
     <p id="done-summary" class="muted"></p>
     <p id="done-badge" class="done-badge"></p>
     <button id="done-close" class="pill-btn">Till start</button>
+    <button id="done-discard" class="link-btn" hidden>Spara inte resultatet</button>
   </main>
 
   <!-- INSTÄLLNINGAR -->
