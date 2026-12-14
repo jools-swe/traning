@@ -8,10 +8,11 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-14c';
+const APP_VERSION = '2026-12-14i';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
+const MIGRATED_EX_KEY = 'traning.migrated.ex';
 const MAX_IMPORT_BYTES = 200_000;
 const MAX_HISTORY = 300;
 const REPS_STEP_ESTIMATE_S = 40; // för tidsuppskattning på startskärmen
@@ -203,6 +204,19 @@ function sameSetup(h, setup) {
   // Äldre resultat utan sparad lista: matcha på antal övningar, mer vet vi inte.
   if (!h.ex) return h.n === setup.ex.length;
   return normList(h.ex) === normList(setup.ex);
+}
+
+// Samma upplägg mellan två sparade pass (för rekord som inte gäller nuvarande upplägg).
+function sameAs(a, b) {
+  if (a.min !== b.min || (a.kg || null) !== (b.kg || null)) return false;
+  if (a.reps != null && b.reps != null && a.reps !== b.reps) return false;
+  if (a.ex && b.ex) return normList(a.ex) === normList(b.ex);
+  return a.n === b.n;
+}
+
+// Är passet bäst bland pass med exakt samma upplägg? Vid lika vinner det tidigaste.
+function isOwnRecord(h) {
+  return !history.some((o) => o !== h && sameAs(o, h) && (better(o, h) || (!better(h, o) && o.d < h.d)));
 }
 
 function bestFor(setup) {
@@ -840,15 +854,13 @@ function histRow(left, right) {
 const HISTORY_PAGE = 10;
 let showAllHistory = false;
 
-// Ett pass i historiken: tryck för att se upplägget (övningar, reps, vikt).
-function historyItem(h) {
-  const setupNow = sameSetup(h, currentSetup(h.min));
+// Ett pass i historiken: tryck för att se upplägget. star = 'active' (grön) | 'old' (grå) | null
+function historyItem(h, star) {
   const body = el('div', { class: 'hist-body' },
     el('p', { class: 'muted', text: joinDot(`${h.min} min`, h.reps && `${h.reps} reps`, fmtKg(h.kg) || 'ingen vikt angiven', h.e && `avslutat efter ${fmtTime(h.e)}`) }),
     h.ex
       ? el('ol', { class: 'hist-ex' }, ...h.ex.map((n) => el('li', { text: n })))
       : el('p', { class: 'muted', text: `${h.n} övningar – vilka sparades inte för det här passet.` }),
-    setupNow ? null : el('p', { class: 'muted small', text: 'Annat upplägg än det du har nu – räknas inte mot nuvarande rekord.' }),
     el('button', { type: 'button', class: 'link-btn danger', text: 'Radera det här passet', onclick: () => {
       if (!confirm('Radera det här passet ur historiken?')) return;
       history = history.filter((x) => x !== h);
@@ -858,37 +870,92 @@ function historyItem(h) {
   );
   return el('details', { class: 'hist-item' },
     el('summary', {},
+      el('span', { class: `hist-mark${star ? ` ${star}` : ''}`, 'aria-label': star === 'active' ? 'Rekord' : star === 'old' ? 'Rekord (annat upplägg)' : null, text: star ? '★' : '' }),
       el('span', { class: 'hist-date', text: joinDot(fmtDate(h.d), `${h.min} min`) }),
-      el('span', { class: 'hist-score', text: joinDot(fmtScore(h), fmtKg(h.kg)) }),
+      el('span', { class: 'hist-score', text: fmtScore(h) }),
     ),
     body,
   );
 }
 
+const setupLabel = (h) => joinDot(`${h.ex ? h.ex.length : h.n} övningar`, h.reps && `${h.reps} reps`, fmtKg(h.kg) || 'ingen vikt');
+const setupKey = (h) => [h.kg || 0, h.reps ?? '', h.ex ? normList(h.ex) : `n${h.n}`].join('|');
+
+// Rekordkort: en ruta per tid (15/20/30) för det upplägg du har inställt nu.
+function renderAmrapRecords() {
+  const box = $('amrap-records');
+  if (!box) return;
+  const a = config.amrap;
+  const tiles = AMRAP_MINUTES.map((m) => {
+    const b = bestFor(currentSetup(m));
+    const active = m === a.minutes;
+    return el('div', { class: `record-tile${active ? ' active' : ''}${b ? '' : ' empty-tile'}` },
+      el('span', { class: 'tile-min' }, b ? el('span', { class: 'tile-star', text: '★ ' }) : null, `${m} min`),
+      b
+        ? el('span', { class: 'tile-score' }, String(b.r), b.x ? el('small', { text: ` + ${b.x}` }) : null)
+        : el('span', { class: 'tile-score', text: '–' }),
+      el('span', { class: 'tile-sub', text: b ? (b.r === 1 ? 'runda' : 'rundor') : 'inget än' }),
+      el('span', { class: 'tile-date', text: b ? fmtDate(b.d) : '' }),
+    );
+  });
+  box.replaceChildren(
+    el('div', { class: 'record-tiles' }, ...tiles),
+    el('p', { class: 'muted small records-setup', text: `Upplägg: ${joinDot(`${amrapNames().length} övningar`, `${a.reps} reps`, fmtKg(a.weight) || 'ingen vikt')}` }),
+  );
+}
+
+// Alla pass, grupperat: nuvarande upplägg överst, andra upplägg ihopfällda och grupperade per upplägg.
 function renderAmrapHistory() {
+  renderAmrapRecords();
   const box = $('amrap-history');
   if (!box) return;
   if (!history.length) {
-    box.replaceChildren(el('p', { class: 'empty', text: 'Inga resultat än. Kör ett pass!' }));
+    box.replaceChildren(el('p', { class: 'empty', text: 'Inga pass än. Kör ett!' }));
     return;
   }
-  const records = AMRAP_MINUTES.map((m) => {
-    const b = bestFor(currentSetup(m));
-    return histRow(`${m} min`, b ? joinDot(fmtScore(b), fmtDate(b.d)) : '–');
-  });
-  const all = history.slice().reverse();
-  const shown = showAllHistory ? all : all.slice(0, HISTORY_PAGE);
+  const newest = history.slice().reverse();
+  const current = newest.filter((h) => sameSetup(h, currentSetup(h.min)));
+  const others = newest.filter((h) => !sameSetup(h, currentSetup(h.min)));
   const a = config.amrap;
-  box.replaceChildren(...[
-    el('h3', { text: 'Rekord med nuvarande upplägg' }),
-    el('p', { class: 'muted small', text: joinDot(`${amrapNames().length} övningar`, `${a.reps} reps`, fmtKg(a.weight) || 'ingen vikt') }),
-    ...records,
-    el('h3', { text: 'Alla pass' }),
-    el('div', { class: 'hist-list' }, ...shown.map(historyItem)),
-    all.length > HISTORY_PAGE
-      ? el('button', { type: 'button', class: 'link-btn', text: showAllHistory ? 'Visa färre' : `Visa alla (${all.length})`,
+
+  // Nuvarande upplägg
+  const shown = showAllHistory ? current : current.slice(0, HISTORY_PAGE);
+  const currentGroup = el('div', { class: 'hist-group current' },
+    el('div', { class: 'group-head' },
+      el('span', { class: 'group-title', text: 'Nuvarande upplägg' }),
+      el('span', { class: 'group-sub', text: joinDot(`${amrapNames().length} övningar`, `${a.reps} reps`, fmtKg(a.weight) || 'ingen vikt') }),
+    ),
+    current.length
+      ? el('div', { class: 'hist-list' }, ...shown.map((h) => historyItem(h, bestFor(currentSetup(h.min)) === h ? 'active' : null)))
+      : el('p', { class: 'empty', text: 'Inga pass med det här upplägget än.' }),
+    current.length > HISTORY_PAGE
+      ? el('button', { type: 'button', class: 'link-btn', text: showAllHistory ? 'Visa färre' : `Visa alla (${current.length})`,
           onclick: () => { showAllHistory = !showAllHistory; renderAmrapHistory(); } })
       : null,
+  );
+
+  // Andra upplägg – en grupp per upplägg, ihopfällt
+  let otherBlock = null;
+  if (others.length) {
+    const groups = new Map();
+    for (const h of others) {
+      const k = setupKey(h);
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(h);
+    }
+    otherBlock = el('details', { class: 'other-setups', open: otherSetupsOpen || null },
+      el('summary', { text: `Andra upplägg (${others.length} pass)` }),
+      ...[...groups.values()].map((list) => el('div', { class: 'hist-group' },
+        el('div', { class: 'group-head' }, el('span', { class: 'group-sub', text: setupLabel(list[0]) })),
+        el('div', { class: 'hist-list' }, ...list.map((h) => historyItem(h, isOwnRecord(h) ? 'old' : null))),
+      )),
+    );
+    otherBlock.addEventListener('toggle', () => { otherSetupsOpen = otherBlock.open; });
+  }
+
+  box.replaceChildren(...[
+    currentGroup,
+    otherBlock,
     el('button', { type: 'button', class: 'link-btn danger', text: 'Rensa alla resultat', onclick: () => {
       if (!confirm('Radera alla sparade resultat?')) return;
       history = [];
@@ -897,6 +964,8 @@ function renderAmrapHistory() {
     } }),
   ].filter(Boolean));
 }
+
+let otherSetupsOpen = false;
 
 /* ---------- Inställningar: Eget pass ---------- */
 
@@ -1046,7 +1115,27 @@ async function importData(file) {
 
 /* ---------- Start ---------- */
 
+// Engångsfix: äldre pass sparades utan övningslista. Fyll i nuvarande lista + reps
+// för de pass som hade lika många övningar. Körs bara en gång per telefon.
+function migrateOldResults() {
+  try {
+    if (localStorage.getItem(MIGRATED_EX_KEY)) return;
+    const names = amrapNames();
+    let changed = false;
+    for (const h of history) {
+      if (!h.ex && names.length && h.n === names.length) {
+        h.ex = names.slice();
+        if (h.reps == null) h.reps = config.amrap.reps;
+        changed = true;
+      }
+    }
+    if (changed) saveHistory();
+    localStorage.setItem(MIGRATED_EX_KEY, '1');
+  } catch { /* ignorera */ }
+}
+
 function init() {
+  migrateOldResults();
   $('app-version').textContent = `Version ${APP_VERSION}`;
   Figures.mount($('run-figure'));
   $('start').addEventListener('click', startWorkout);

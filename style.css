@@ -207,7 +207,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .mini-btn:active { background: var(--surface-2); }
 
 /* ---------- Resultat ---------- */
-#amrap-history { gap: 10px; }
+#amrap-history { gap: 8px; }
 #amrap-history h3 { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
 .hist-row { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; font-variant-numeric: tabular-nums; }
 .hist-row span:first-child { color: var(--muted); white-space: nowrap; }
@@ -280,3 +280,52 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .hist-body { padding: 8px 8px 12px; display: grid; gap: 8px; font-size: 15px; }
 .hist-ex { margin: 0; padding-left: 22px; display: grid; gap: 3px; }
 .link-btn.danger { color: var(--danger); }
+
+/* ---------- Rekordkort ---------- */
+.records { gap: 12px; }
+.record-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.record-tile {
+  display: grid; justify-items: center; gap: 2px; padding: 14px 6px 12px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 14px; text-align: center;
+}
+.record-tile.active { border-color: var(--accent); }
+.tile-min { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.record-tile.active .tile-min { color: var(--accent); }
+.tile-score { font-size: 34px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tile-score small { font-size: 18px; font-weight: 700; color: var(--muted); }
+.tile-sub { font-size: 13px; color: var(--muted); }
+.tile-date { font-size: 12px; color: var(--muted); min-height: 1.2em; }
+.empty-tile .tile-score { color: var(--line); }
+.records-setup { text-align: center; }
+
+/* ---------- Markering i Alla pass ---------- */
+.hist-mark { width: 16px; flex: none; text-align: center; color: var(--accent); font-size: 13px; }
+.hist-mark.match { font-size: 9px; }
+.hist-mark.record { font-size: 15px; }
+.hist-item summary { justify-content: flex-start; }
+.hist-legend { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; padding: 0 0 4px; white-space: pre; }
+.hist-legend .hist-mark { width: auto; }
+.legend-dim { opacity: .7; }
+.hist-score { white-space: nowrap; }
+.hist-date { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.hist-item summary { gap: 8px; }
+
+.hist-mark.other { color: #ffb84d; font-size: 15px; font-weight: 700; }
+.tile-star { color: var(--accent); }
+.hist-mark.old-record { color: var(--muted); font-size: 15px; }
+
+/* ---------- Alla pass: grupper ---------- */
+.hist-group { display: grid; gap: 4px; }
+.group-head { display: grid; gap: 2px; padding: 0 0 4px; }
+.group-title { font-size: 15px; font-weight: 700; color: var(--accent); }
+.group-sub { font-size: 13px; color: var(--muted); }
+.hist-mark.active { color: var(--accent); font-size: 15px; }
+.hist-mark.old { color: var(--muted); font-size: 15px; }
+.other-setups { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; }
+.other-setups > summary { list-style: none; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--muted); display: flex; justify-content: space-between; }
+.other-setups > summary::-webkit-details-marker { display: none; }
+.other-setups > summary::after { content: "›"; transition: transform .15s; }
+.other-setups[open] > summary::after { transform: rotate(90deg); }
+.other-setups[open] > summary { margin-bottom: 12px; }
+.other-setups .hist-group + .hist-group { margin-top: 12px; }
+.other-setups .hist-score { color: var(--muted); }
