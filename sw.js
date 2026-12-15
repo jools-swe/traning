@@ -5,8 +5,9 @@
    → Ny version syns direkt när du har nät, och appen fungerar ändå offline i garaget.
    Byt CACHE-namnet bara om du vill tömma allt sparat och börja om. */
 
-const CACHE = 'traning-v14';
-const NETWORK_TIMEOUT_MS = 3000;
+const CACHE = 'traning-v15';
+// Med en sparad kopia väntar vi högst så här länge på nätet (dålig täckning i garaget).
+const NETWORK_TIMEOUT_MS = 1500;
 const ASSETS = [
   './',
   './index.html',
@@ -55,7 +56,9 @@ self.addEventListener('fetch', (event) => {
       return res;
     });
 
-    const timeout = new Promise((resolve) => setTimeout(resolve, NETWORK_TIMEOUT_MS, null));
+    // Utan nät: använd den sparade kopian direkt i stället för att vänta ut tidsgränsen
+    const offline = self.navigator && self.navigator.onLine === false;
+    const timeout = new Promise((resolve) => setTimeout(resolve, offline ? 0 : NETWORK_TIMEOUT_MS, null));
     try {
       const res = await Promise.race([network, timeout]);
       if (res) return res;

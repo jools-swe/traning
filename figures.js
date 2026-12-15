@@ -332,48 +332,41 @@ const Figures = (() => {
     for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
     return n;
   };
-  const setLine = (n, a, b) => {
-    n.setAttribute('x1', a[0].toFixed(1)); n.setAttribute('y1', a[1].toFixed(1));
-    n.setAttribute('x2', b[0].toFixed(1)); n.setAttribute('y2', b[1].toFixed(1));
-  };
-  const setCircle = (n, c) => { n.setAttribute('cx', c[0].toFixed(1)); n.setAttribute('cy', c[1].toFixed(1)); };
-  const show = (n, on) => (on ? n.removeAttribute('visibility') : n.setAttribute('visibility', 'hidden'));
 
   // Samma motor ritar i passvyn och i förhandsvisningen – byter bara mål-SVG.
+  // Ritas med ett fåtal banor i stället för ~20 separata linjer: varje bildruta
+  // skriver då bara om en handfull attribut (billigt på telefonen).
+  const f1 = (v) => v.toFixed(1);
+  const seg = (a, b) => `M${f1(a[0])},${f1(a[1])}L${f1(b[0])},${f1(b[1])}`;
+  const seg3 = (a, b, c) => `M${f1(a[0])},${f1(a[1])}L${f1(b[0])},${f1(b[1])}L${f1(c[0])},${f1(c[1])}`;
+  const dot = (c, r) => `M${f1(c[0] - r)},${f1(c[1])}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0`;
+  const setD = (n, d) => { if (n._d !== d) { n._d = d; n.setAttribute('d', d); } };
+
   function mount(svgEl) {
     if (svg === svgEl && parts) return;
     stop();
     svg = svgEl;
     svg.setAttribute('viewBox', '0 -45 210 235');
     svg.replaceChildren();
-    const limb = (cls = 'fig-limb') => mk('line', { class: cls });
     parts = {
       ground: mk('line', { x1: 10, y1: 186, x2: 200, y2: 186, class: 'fig-ground' }),
       props: mk('g', { class: 'fig-props' }),
-      thigh2: limb('fig-limb back'), shin2: limb('fig-limb back'),
-      upper2: limb('fig-limb back'), fore2: limb('fig-limb back'),
-      shin: limb(), thigh: limb(), toe: limb(), torso: limb(),
-      upper: limb(), fore: limb(),
-      head: mk('circle', { r: L.head, class: 'fig-head' }),
-      handle: mk('line', { class: 'fig-kb-handle' }),
-      bell: mk('circle', { r: L.bell, class: 'fig-kb' }),
-      plate: mk('circle', { r: L.plate, class: 'fig-plate' }),
-      hub: mk('circle', { r: 3, class: 'fig-hub' }),
-      db: mk('circle', { r: L.db, class: 'fig-kb' }),
-      handle2: mk('line', { class: 'fig-kb-handle' }),
-      bell2: mk('circle', { r: L.bell, class: 'fig-kb' }),
-      db2: mk('circle', { r: L.db, class: 'fig-kb' }),
       rope: mk('path', { class: 'fig-rope' }),
+      back: mk('path', { class: 'fig-limb back' }),   // andra benet/armen
+      body: mk('path', { class: 'fig-limb' }),        // ben, tå och bål
+      head: mk('circle', { r: L.head, class: 'fig-head' }),
+      handle: mk('path', { class: 'fig-kb-handle' }), // kettlebellhandtag
+      plate: mk('path', { class: 'fig-plate' }),      // skivstång från änden
+      fill: mk('path', { class: 'fig-kb' }),          // klot, hantlar, nav
+      arm: mk('path', { class: 'fig-limb' }),         // armen sist: handen håller redskapet
     };
-    svg.append(parts.ground, parts.props, parts.rope, parts.thigh2, parts.shin2, parts.upper2, parts.fore2,
-      parts.handle2, parts.bell2, parts.db2,
-      parts.shin, parts.thigh, parts.toe, parts.torso, parts.head,
-      parts.handle, parts.bell, parts.plate, parts.hub, parts.db, parts.upper, parts.fore);
+    svg.append(parts.ground, parts.props, parts.rope, parts.back, parts.body, parts.head,
+      parts.handle, parts.plate, parts.fill, parts.arm);
   }
 
   // Framifrån är andra armen/benet lika tydliga som de första
   function setDepth(def) {
-    for (const n of [parts.thigh2, parts.shin2, parts.upper2, parts.fore2]) n.setAttribute('class', def.front ? 'fig-limb' : 'fig-limb back');
+    parts.back.setAttribute('class', def.front ? 'fig-limb' : 'fig-limb back');
   }
 
   function setProps(def) {
@@ -382,47 +375,51 @@ const Figures = (() => {
 
   function draw(def, gear, k) {
     const j = solve(def, k);
-    setLine(parts.thigh, j.P, j.K);
-    setLine(parts.shin, j.K, j.F);
-    setLine(parts.toe, j.F, [j.F[0] + 10, j.F[1] + 1]);
-    show(parts.toe, def.toe !== false);
-    setLine(parts.torso, j.P, j.N);
-    setCircle(parts.head, j.H);
-    setLine(parts.upper, j.N, j.E);
-    setLine(parts.fore, j.E, j.W);
-    show(parts.thigh2, !!j.leg2); show(parts.shin2, !!j.leg2);
-    if (j.leg2) { setLine(parts.thigh2, j.P, j.leg2.mid); setLine(parts.shin2, j.leg2.mid, j.leg2.end); }
-    show(parts.upper2, !!j.arm2); show(parts.fore2, !!j.arm2);
-    if (j.arm2) { setLine(parts.upper2, j.N, j.arm2.mid); setLine(parts.fore2, j.arm2.mid, j.arm2.end); }
-    show(parts.handle, gear === 'kb'); show(parts.bell, gear === 'kb');
-    show(parts.plate, gear === 'bar'); show(parts.hub, gear === 'bar');
-    show(parts.db, gear === 'db');
-    if (gear === 'kb') { setLine(parts.handle, j.W, j.C); setCircle(parts.bell, j.C); }
-    if (gear === 'bar') { setCircle(parts.plate, j.W); setCircle(parts.hub, j.W); }
-    if (gear === 'db') setCircle(parts.db, j.W);
-    // redskap i andra handen (t.ex. hantlar i båda händerna framifrån)
+    const toe = def.toe !== false ? seg(j.F, [j.F[0] + 10, j.F[1] + 1]) : '';
+    setD(parts.body, seg3(j.P, j.K, j.F) + toe + seg(j.P, j.N));
+    setD(parts.arm, seg3(j.N, j.E, j.W));
+    setD(parts.back, (j.leg2 ? seg3(j.P, j.leg2.mid, j.leg2.end) : '') + (j.arm2 ? seg3(j.N, j.arm2.mid, j.arm2.end) : ''));
+    const hx = f1(j.H[0]), hy = f1(j.H[1]);
+    if (parts.head._x !== hx) { parts.head._x = hx; parts.head.setAttribute('cx', hx); }
+    if (parts.head._y !== hy) { parts.head._y = hy; parts.head.setAttribute('cy', hy); }
+    // redskap – även i andra handen när rörelsen har två (t.ex. hantlar framifrån)
     const two = def.both && j.arm2;
-    show(parts.handle2, two && gear === 'kb'); show(parts.bell2, two && gear === 'kb'); show(parts.db2, two && gear === 'db');
-    if (two && gear === 'kb') { setLine(parts.handle2, j.arm2.end, j.C2); setCircle(parts.bell2, j.C2); }
-    if (two && gear === 'db') setCircle(parts.db2, j.arm2.end);
-    // hopprepet: från hand till hand, under fötterna när figuren är i luften
-    show(parts.rope, !!(def.rope && j.arm2));
-    if (def.rope && j.arm2) {
-      const cy = lerp(-80, 206, j.k);
-      const a = j.W, b = j.arm2.end;
-      parts.rope.setAttribute('d', `M${a[0].toFixed(1)},${a[1].toFixed(1)} Q${((a[0] + b[0]) / 2).toFixed(1)},${cy.toFixed(1)} ${b[0].toFixed(1)},${b[1].toFixed(1)}`);
+    let handle = '', fill = '', plate = '';
+    if (gear === 'kb') {
+      handle = seg(j.W, j.C) + (two ? seg(j.arm2.end, j.C2) : '');
+      fill = dot(j.C, L.bell) + (two ? dot(j.C2, L.bell) : '');
+    } else if (gear === 'db') {
+      fill = dot(j.W, L.db) + (two ? dot(j.arm2.end, L.db) : '');
+    } else if (gear === 'bar') {
+      plate = dot(j.W, L.plate);
+      fill = dot(j.W, 3);
     }
+    setD(parts.handle, handle);
+    setD(parts.fill, fill);
+    setD(parts.plate, plate);
+    // hopprepet: från hand till hand, under fötterna när figuren är i luften
+    if (def.rope && j.arm2) {
+      const cy = lerp(-80, 206, j.k), a = j.W, b = j.arm2.end;
+      setD(parts.rope, `M${f1(a[0])},${f1(a[1])}Q${f1((a[0] + b[0]) / 2)},${f1(cy)} ${f1(b[0])},${f1(b[1])}`);
+    } else setD(parts.rope, '');
   }
 
   let currentDef = null;
   let currentGear = 'kb';
 
+  // Figuren ritas högst 30 gånger per sekund. Rörelserna är långsamma (1–4 s per rep),
+  // så det ser lika mjukt ut – men halverar jobbet (en fjärdedel på 120 Hz-skärmar).
+  const FRAME_MS = 1000 / 30 - 2;
+  let lastDraw = 0;
+
   function frame(ts) {
     if (!currentDef) return;
+    raf = requestAnimationFrame(frame);
+    if (ts - lastDraw < FRAME_MS) return;
+    lastDraw = ts;
     const phase = ((ts - t0) % currentDef.period) / currentDef.period;
     const k = (1 - Math.cos(phase * 2 * Math.PI)) / 2; // mjuk in/ut, A→B→A
     draw(currentDef, currentGear, k);
-    raf = requestAnimationFrame(frame);
   }
 
   // id = "rörelse:redskap" från match()

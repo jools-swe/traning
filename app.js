@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-17k';
+const APP_VERSION = '2026-12-17l';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -244,7 +244,13 @@ function fmtTime(totalSeconds) {
 
 const fmtNum = (n) => String(n).replace('.', ',');
 const fmtKg = (kg) => (kg ? `${fmtNum(kg)} kg` : '');
-const fmtDate = (iso) => new Date(iso).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' });
+// Datumformaterare skapas en gång – toLocaleDateString bygger en ny för varje anrop.
+const DATE_FMT = {
+  short: new Intl.DateTimeFormat('sv-SE', { day: 'numeric', month: 'short' }),
+  weekday: new Intl.DateTimeFormat('sv-SE', { weekday: 'long' }),
+  full: new Intl.DateTimeFormat('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' }),
+};
+const fmtDate = (iso) => DATE_FMT.short.format(new Date(iso));
 const displayName = (it) => it.name.trim() || 'Övning';
 const joinDot = (...parts) => parts.filter(Boolean).join(' · ');
 const nOvn = (n) => `${n} ${n === 1 ? 'övning' : 'övningar'}`;
@@ -262,6 +268,13 @@ const better = (a, b) => !b || a.r > b.r || (a.r === b.r && a.x > b.x);
    samma tid, samma vikt, samma reps och samma övningar (ordningen spelar ingen roll). */
 
 const normList = (names) => names.map((n) => n.trim().toLowerCase()).sort().join('\n');
+// Samma lista jämförs många gånger (alla sparade pass mot ett upplägg) – räkna nyckeln en gång per lista.
+const exKeys = new WeakMap();
+function exKey(list) {
+  let k = exKeys.get(list);
+  if (k === undefined) { k = normList(list); exKeys.set(list, k); }
+  return k;
+}
 
 const activePass = () => config.passes.find((p) => p.id === config.activeId) || config.passes[0] || null;
 const passHistory = (p = activePass()) => (p ? history.filter((h) => h.pid === p.id) : []);
@@ -276,7 +289,7 @@ function sameSetup(h, setup) {
   if (h.reps != null && h.reps !== setup.reps) return false;
   // Äldre resultat utan sparad lista: matcha på antal övningar, mer vet vi inte.
   if (!h.ex) return h.n === setup.ex.length;
-  return normList(h.ex) === normList(setup.ex);
+  return exKey(h.ex) === exKey(setup.ex);
 }
 
 // Samma upplägg mellan två sparade pass (för rekord som inte gäller nuvarande upplägg).
@@ -768,7 +781,7 @@ function relDay(iso) {
   const diff = Math.round((today - d) / DAY_MS);
   if (diff === 0) return 'Idag';
   if (diff === 1) return 'I går';
-  if (diff < 7) { const w = d.toLocaleDateString('sv-SE', { weekday: 'long' }); return w.charAt(0).toUpperCase() + w.slice(1); }
+  if (diff < 7) { const w = DATE_FMT.weekday.format(d); return w.charAt(0).toUpperCase() + w.slice(1); }
   return fmtDate(iso);
 }
 
@@ -843,7 +856,7 @@ function lastCard() {
 }
 
 function todayText() {
-  const d = new Date().toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
+  const d = DATE_FMT.full.format(new Date());
   return d.charAt(0).toUpperCase() + d.slice(1);
 }
 
