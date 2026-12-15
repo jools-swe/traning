@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-17c';
+const APP_VERSION = '2026-12-17d';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -930,6 +930,7 @@ function beginRun(state) {
 }
 
 function showFigure(name) {
+  Figures.mount($('run-figure'));
   const on = Figures.play(Figures.match(name));
   const glow = !on && !!name; // övning utan animation: appens glöd i stället
   $('run-glow').hidden = !glow;
@@ -1391,6 +1392,7 @@ function renderAmrapSettings() {
       numField('Vikt (kg)', () => a.weight, (v) => { a.weight = v; }, { decimal: true, optional: true }),
       numField('Reps per övning', () => a.reps, (v) => { a.reps = v; }, { min: 1, max: LIMITS.amrapReps }),
     ),
+    el('p', { class: 'muted small', text: 'Rekord räknas per tid, vikt, reps och övningar. Ändrar du något av det börjar en ny rekordserie. De gamla resultaten finns kvar i Statistik.' }),
   );
 }
 
@@ -1444,7 +1446,12 @@ function closeExerciseEditor() {
 function saveExercises() {
   const cleaned = exDraft.map((n) => cleanName(n).trim()).filter(Boolean);
   if (!cleaned.length) { alert('Lägg till minst en övning.'); return; }
-  activePass().exercises = cleaned;
+  const p = activePass();
+  // Ordningen spelar ingen roll för rekorden, bara vilka övningar som ingår
+  const changesSetup = normList(amrapNames(p)) !== normList(cleaned);
+  const hasResults = passHistory(p).some((h) => h.kind !== 'sets' && sameSetup(h, currentSetup(h.min, p)));
+  if (changesSetup && hasResults && !confirm(`Du ändrar vilka övningar som ingår i ${p.name}.\n\nDå börjar en ny rekordserie. Dina gamla resultat och rekord sparas och finns kvar under Andra upplägg i Statistik. Byter du tillbaka till samma övningar kommer de tillbaka.`)) return;
+  p.exercises = cleaned;
   persist();
   closeExerciseEditor();
 }
@@ -1852,11 +1859,57 @@ function removeOwnExercise(name) {
   renderPicker();
 }
 
+// Långt tryck på en rad visar animationen innan man väljer
+const LONG_PRESS_MS = 420;
+
+function longPress(node, onLong, onTap) {
+  let timer = 0, fired = false, start = null;
+  const clear = () => { clearTimeout(timer); timer = 0; };
+  node.addEventListener('pointerdown', (e) => {
+    fired = false;
+    start = [e.clientX, e.clientY];
+    clear();
+    timer = setTimeout(() => { fired = true; onLong(); }, LONG_PRESS_MS);
+  });
+  node.addEventListener('pointermove', (e) => {
+    if (start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 8) clear(); // scroll, inte långt tryck
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) node.addEventListener(ev, clear);
+  node.addEventListener('contextmenu', (e) => e.preventDefault());
+  node.addEventListener('click', (e) => { if (fired) { e.preventDefault(); fired = false; return; } onTap(); });
+}
+
+let previewName = null;
+
+function openPreview(name) {
+  previewName = name;
+  const lib = Library.find(name);
+  $('preview-name').textContent = name;
+  $('preview-sub').textContent = lib ? Library.GROUPS.find(([v]) => v === lib.eq)[1] : 'Egen övning';
+  const id = Figures.match(name);
+  Figures.mount($('preview-figure'));
+  const on = Figures.play(id);
+  $('preview-none').hidden = on;
+  $('preview-add').textContent = picker && picker.multi ? 'Lägg till' : 'Välj';
+  $('ex-preview').hidden = false;
+  requestAnimationFrame(() => $('ex-preview').classList.add('open'));
+  if (navigator.vibrate) navigator.vibrate(8);
+}
+
+function closePreview() {
+  previewName = null;
+  Figures.stop();
+  $('ex-preview').classList.remove('open');
+  setTimeout(() => { if (!previewName) $('ex-preview').hidden = true; }, 180);
+}
+
 function pickerRow(name, own, justAdded) {
+  const main = el('button', { type: 'button', class: 'pick-main' },
+    el('span', { class: 'pick-name', text: name }), animDot(name),
+    justAdded ? el('span', { class: 'pick-added', text: 'Tillagd' }) : null);
+  longPress(main, () => openPreview(name), () => pickExercise(name));
   return el('div', { class: `pick-row${justAdded ? ' added' : ''}` },
-    el('button', { type: 'button', class: 'pick-main', onclick: () => pickExercise(name) },
-      el('span', { class: 'pick-name', text: name }), animDot(name),
-      justAdded ? el('span', { class: 'pick-added', text: 'Tillagd' }) : null),
+    main,
     own ? el('button', { type: 'button', class: 'mini-btn del', text: '✕', 'aria-label': `Ta bort ${name} från dina övningar`, onclick: () => removeOwnExercise(name) }) : null,
   );
 }
@@ -2120,6 +2173,9 @@ function init() {
     if (hit) pickExercise(hit.name); else addOwnExercise(q);
   });
   $('picker-done').addEventListener('click', closeSheet);
+  $('preview-close').addEventListener('click', closePreview);
+  $('ex-preview').querySelector('.preview-backdrop').addEventListener('click', closePreview);
+  $('preview-add').addEventListener('click', () => { const n = previewName; closePreview(); if (n) pickExercise(n); });
   $('ex-save').addEventListener('click', saveExercises);
   $('ex-cancel').addEventListener('click', cancelExercises);
   $('ex-add').addEventListener('click', () => openPicker({

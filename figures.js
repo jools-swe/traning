@@ -322,7 +322,10 @@ const Figures = (() => {
   const setCircle = (n, c) => { n.setAttribute('cx', c[0].toFixed(1)); n.setAttribute('cy', c[1].toFixed(1)); };
   const show = (n, on) => (on ? n.removeAttribute('visibility') : n.setAttribute('visibility', 'hidden'));
 
+  // Samma motor ritar i passvyn och i förhandsvisningen – byter bara mål-SVG.
   function mount(svgEl) {
+    if (svg === svgEl && parts) return;
+    stop();
     svg = svgEl;
     svg.setAttribute('viewBox', '0 -45 210 235');
     svg.replaceChildren();
