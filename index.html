@@ -64,7 +64,7 @@
         </button>
         <h1 id="stats-title">Statistik</h1>
       </div>
-      <button id="close-stats" class="pill-btn small">Klar</button>
+      <button id="close-stats" type="button" class="icon-btn close-btn" aria-label="Stäng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </header>
     <div class="modal-body">
       <section id="dash" class="dash" aria-label="Statistik"></section>
@@ -97,7 +97,6 @@
       </div>
       <button id="run-quit" class="icon-btn hold" aria-label="Avsluta (håll inne)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-        <span class="quit-text">Avsluta</span>
       </button>
     </header>
     <section id="run-stage" class="stage">
@@ -138,12 +137,12 @@
   <main id="view-settings" class="view settings" hidden>
     <header class="settings-top">
       <div class="title-wrap">
+        <button id="close-settings" type="button" class="icon-btn back-btn" aria-label="Tillbaka"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
         <h1 id="settings-title">Pass</h1>
         <button id="pass-menu" type="button" class="icon-btn mini-gear" aria-label="Val för passet" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
         </button>
       </div>
-      <button id="close-settings" class="pill-btn small">Klar</button>
     </header>
 
     <section class="group">
@@ -198,7 +197,7 @@
     <div class="grabber" aria-hidden="true"></div>
     <header class="settings-top">
       <h1>Inställningar</h1>
-      <button id="close-global" class="pill-btn small">Klar</button>
+      <button id="close-global" type="button" class="icon-btn close-btn" aria-label="Stäng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </header>
     <div class="modal-body">
 
@@ -229,7 +228,7 @@
   <!-- REDIGERA AMRAP-ÖVNINGAR -->
   <main id="view-exercises" class="view settings" hidden>
     <header class="settings-top">
-      <button id="ex-cancel" type="button" class="pill-btn small secondary">Avbryt</button>
+      <button id="ex-cancel" type="button" class="icon-btn close-btn" aria-label="Avbryt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <h1>Övningar</h1>
       <button id="ex-save" type="button" class="pill-btn small">Spara</button>
     </header>
@@ -257,7 +256,7 @@
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="picker-head">
         <h2 id="picker-title" class="sheet-title">Välj övning</h2>
-        <button id="picker-done" type="button" class="pill-btn small">Stäng</button>
+        <button id="picker-done" type="button" class="icon-btn close-btn" aria-label="Stäng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </div>
       <input id="picker-search" class="picker-search" type="search" placeholder="Sök – håll inne för att se" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" maxlength="40" aria-label="Sök övning">
       <div id="picker-filters" class="picker-filters" role="group" aria-label="Filtrera på utrustning"></div>

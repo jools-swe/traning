@@ -267,7 +267,11 @@ button.rec-row:active, .dc-link:active { opacity: .6; }
 .rec-chev { flex: none; margin-left: 2px; font-size: 20px; line-height: 1; color: var(--muted); }
 .dc-link { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; font: inherit; color: inherit; }
 .dc-link .rec-chev { margin-left: auto; }
-.back-btn { margin-left: -10px; }
+.back-btn { margin-left: -10px; flex: none; }
+/* Stängknapp: diskret X i en mörk rund platta */
+.close-btn { width: 36px; height: 36px; flex: none; background: var(--surface-2); color: var(--muted); }
+.close-btn svg { width: 16px; height: 16px; stroke-width: 2.4; }
+.close-btn:active { background: var(--line); color: var(--text); }
 .back-btn svg { width: 26px; height: 26px; stroke-width: 2.2; }
 .pass-insight { margin-top: 20px; padding-bottom: 40px; }
 .pass-insight > .group:first-of-type { margin-top: 0; }
@@ -293,13 +297,6 @@ button.rec-row:active, .dc-link:active { opacity: .6; }
 
 /* Avsluta: håll inne. I AMRAP visas texten "Avsluta". */
 #run-quit { border: 1px solid var(--line); border-radius: 14px; }
-.quit-text { display: none; }
-.run.amrap-layout #run-quit {
-  width: auto; height: 44px; padding: 0 16px; grid-auto-flow: column; gap: 6px;
-  color: var(--text); font-size: 15px;
-}
-.run.amrap-layout #run-quit svg { width: 16px; height: 16px; }
-.run.amrap-layout #run-quit .quit-text { display: inline; }
 .hold { position: relative; }
 .hold::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit;
@@ -579,7 +576,7 @@ html.modal-open body::before { display: none; }
 }
 .picker-head { position: relative; display: grid; place-items: center; min-height: 36px; }
 .picker-head .sheet-title { padding: 0 84px; text-align: center; }
-.picker-head .pill-btn { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+.picker-head .close-btn { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
 .picker-search {
   width: 100%; padding: 13px 16px; border-radius: 14px;
   background: var(--bg); border: 1px solid var(--line); color: var(--text);

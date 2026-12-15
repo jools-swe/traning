@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-17g';
+const APP_VERSION = '2026-12-17i';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -1587,7 +1587,63 @@ function closeSheet() {
   setTimeout(() => { wrap.hidden = true; }, 220);
 }
 
+// Dra ner ett blad för att stänga det, som korten för Statistik och Inställningar.
+// I en lista som är scrollad längre ner scrollar man i stället.
+function setupSheetDrag(wrap) {
+  const sheet = wrap.querySelector('.sheet');
+  const backdrop = wrap.querySelector('.sheet-backdrop');
+  let d = null;
+  const scrollerOf = (t) => {
+    for (let n = t; n && n !== wrap; n = n.parentElement) if (n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return n;
+    return null;
+  };
+  sheet.addEventListener('touchstart', (e) => {
+    d = null;
+    if (openSheetEl !== wrap || e.touches.length > 1) return;
+    const t = e.touches[0];
+    const sc = scrollerOf(e.target);
+    d = { x0: t.clientX, y0: t.clientY, can: !sc || sc.scrollTop <= 0, decided: false, active: false, dy: 0, samples: [] };
+  }, { passive: true });
+  sheet.addEventListener('touchmove', (e) => {
+    if (!d) return;
+    const t = e.touches[0];
+    const dx = t.clientX - d.x0, dy = t.clientY - d.y0;
+    if (!d.decided) {
+      d.decided = true;
+      d.active = d.can && dy > 0 && Math.abs(dy) >= Math.abs(dx);
+      if (d.active) { sheet.style.transition = 'none'; backdrop.style.transition = 'none'; document.activeElement?.blur?.(); }
+    }
+    if (!d.active) return;
+    e.preventDefault();
+    d.dy = Math.max(0, dy);
+    sheet.style.transform = `translateY(${d.dy}px)`;
+    backdrop.style.opacity = String(Math.max(0, 1 - d.dy / (sheet.offsetHeight * 0.8)));
+    const now = performance.now();
+    d.samples.push([now, d.dy]);
+    if (d.samples.length > 6) d.samples.shift();
+  }, { passive: false });
+  const end = () => {
+    const g = d;
+    d = null;
+    if (!g || !g.active) return;
+    let v = 0;
+    const s = g.samples;
+    if (s.length >= 2 && performance.now() - s[s.length - 1][0] < 120) {
+      const [t0, y0] = s[0], [t1, y1] = s[s.length - 1];
+      if (t1 > t0) v = ((y1 - y0) / (t1 - t0)) * 1000;
+    }
+    sheet.style.transition = '';
+    backdrop.style.transition = '';
+    sheet.style.transform = '';
+    backdrop.style.opacity = '';
+    if (g.dy > 110 || v > 500) closeSheet();
+  };
+  sheet.addEventListener('touchend', end);
+  sheet.addEventListener('touchcancel', end);
+}
+
 function setupSheets() {
+  for (const w of document.querySelectorAll('.sheet-wrap')) setupSheetDrag(w);
   for (const n of document.querySelectorAll('.sheet-wrap [data-close]')) n.addEventListener('click', closeSheet);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 
@@ -1644,7 +1700,10 @@ function renderPassList() {
 function openPassSettings({ focusName = false } = {}) {
   renderSettings();
   show('settings', 'push');
-  if (focusName) $('pass-name-field').querySelector('input')?.select();
+  if (focusName) {
+    const input = $('pass-name-field').querySelector('input');
+    if (input) { input.focus({ preventScroll: true }); input.select(); }
+  }
 }
 
 function createPass(type) {
@@ -1669,7 +1728,8 @@ function addPass(p, { focusName }) {
   pepText = null;
   closeSheet();
   renderHome();
-  setTimeout(() => openPassSettings({ focusName }), 230);
+  // Direkt, i samma tryck: iOS visar bara tangentbordet om fältet fokuseras i tryckets händelse
+  openPassSettings({ focusName });
 }
 
 function duplicatePass() {
@@ -1816,7 +1876,6 @@ function openPicker(opts) {
   $('picker-search').value = '';
   // Bladet täcker nästan hela skärmen, så det behöver alltid en knapp för att stängas
   $('picker-done').hidden = false;
-  $('picker-done').textContent = opts.multi ? 'Klar' : 'Stäng';
   renderPickerFilters();
   renderPicker();
   openSheet('sheet-picker');
@@ -1829,7 +1888,6 @@ function pickExercise(name) {
   if (!picker.multi) { closeSheet(); return; }
   if (res === false) { alert('Max antal övningar nått.'); return; }
   picker.added += 1;
-  $('picker-done').textContent = `Klar (${picker.added})`;
   renderPicker(name);
 }
 
