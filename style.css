@@ -375,3 +375,36 @@ body::before {
 #view-exercises .settings-top h1 { font-size: 20px; }
 .ex-hint { margin: 16px 4px 14px; }
 #ex-edit-list { gap: 8px; }
+
+/* ---------- Passväljare på startskärmen ---------- */
+.pass-picker {
+  display: grid; justify-items: center; gap: 4px;
+  padding: 12px 22px; border-radius: 18px; max-width: 100%;
+  background: var(--surface); border: 1px solid var(--line);
+}
+.pass-picker:active { background: var(--surface-2); }
+.pp-name { display: inline-flex; align-items: center; gap: 6px; font-size: 19px; font-weight: 700; max-width: 100%; }
+.pp-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-chev { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.pp-sub { font-size: 14px; color: var(--muted); }
+.home-info { justify-items: center; gap: 10px; }
+
+/* ---------- Rubrik i inställningar: passnamn + kugghjul ---------- */
+.title-wrap { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.title-wrap h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.title-wrap .mini-gear { margin-right: 0; flex: none; }
+
+/* ---------- Sheets: passlista och typval ---------- */
+.sheet { max-height: calc(100dvh - var(--top) - 12px); overflow-y: auto; overscroll-behavior: contain; }
+.pass-option, .type-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; padding: 14px 16px; background: var(--surface-2); text-align: left;
+}
+.type-btn { display: grid; justify-items: start; gap: 4px; }
+.pass-option:active, .type-btn:active { background: var(--line); }
+.po-text { display: grid; gap: 3px; min-width: 0; }
+.po-name { font-size: 17px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.po-sub { font-size: 14px; font-weight: 500; color: var(--muted); }
+.po-check { color: var(--accent); font-size: 20px; font-weight: 700; width: 20px; text-align: center; flex: none; }
+.pass-option.active .po-name { color: var(--accent); }
+.sheet-btn.accent { color: var(--accent); border-radius: 14px; }

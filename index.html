@@ -27,7 +27,10 @@
     </button>
     <button id="start" class="start-btn">Starta</button>
     <div class="home-info">
-      <p id="home-summary" class="summary"></p>
+      <button id="pass-picker" type="button" class="pass-picker" aria-haspopup="dialog">
+        <span class="pp-name"><span id="pass-name"></span><svg class="pp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></span>
+        <span id="home-summary" class="pp-sub"></span>
+      </button>
       <p id="home-record" class="muted record"></p>
     </div>
   </main>
@@ -74,18 +77,21 @@
   <!-- INSTÄLLNINGAR -->
   <main id="view-settings" class="view settings" hidden>
     <header class="settings-top">
-      <h1>Pass</h1>
+      <div class="title-wrap">
+        <h1 id="settings-title">Pass</h1>
+        <button id="pass-menu" type="button" class="icon-btn mini-gear" aria-label="Val för passet" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+        </button>
+      </div>
       <button id="close-settings" class="pill-btn small">Klar</button>
     </header>
 
-    <div id="tabs" class="seg tabs" role="tablist">
-      <button type="button" data-tab="amrap" role="tab">AMRAP complex</button>
-      <button type="button" data-tab="custom" role="tab">Eget pass</button>
-    </div>
+    <section class="group">
+      <div id="pass-name-field" class="card"></div>
+    </section>
 
-    <!-- Flik: AMRAP -->
+    <!-- Typ: AMRAP -->
     <div id="panel-amrap" class="panel">
-      <button type="button" class="active-btn" data-mode="amrap"></button>
 
       <section class="group">
         <h2>Upplägg</h2>
@@ -110,7 +116,7 @@
       <section class="group">
         <div class="group-h">
           <h2>Alla pass</h2>
-          <button id="history-menu" type="button" class="icon-btn mini-gear" aria-label="Fler val för pass" aria-haspopup="dialog">
+          <button type="button" class="icon-btn mini-gear" data-history-menu aria-label="Fler val för historiken" aria-haspopup="dialog">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
           </button>
         </div>
@@ -118,9 +124,8 @@
       </section>
     </div>
 
-    <!-- Flik: Eget pass -->
+    <!-- Typ: Set & reps -->
     <div id="panel-custom" class="panel" hidden>
-      <button type="button" class="active-btn" data-mode="custom"></button>
 
       <section class="group">
         <h2>Uppvärmning</h2>
@@ -138,10 +143,20 @@
         <h2>Vila</h2>
         <div id="custom-general" class="card"></div>
       </section>
+
+      <section class="group">
+        <div class="group-h">
+          <h2>Gjorda pass</h2>
+          <button type="button" class="icon-btn mini-gear" data-history-menu aria-label="Fler val för historiken" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+          </button>
+        </div>
+        <div id="sets-history" class="card"></div>
+      </section>
     </div>
 
     <section class="group">
-      <h2>Allmänt</h2>
+      <h2>Allmänt – gäller alla pass</h2>
       <div id="general" class="card"></div>
     </section>
 
@@ -174,9 +189,55 @@
     <div class="sheet-backdrop" data-close></div>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-history-title">
       <div class="sheet-handle" aria-hidden="true"></div>
-      <h2 id="sheet-history-title" class="sheet-title">Alla pass</h2>
+      <h2 id="sheet-history-title" class="sheet-title">Historik</h2>
       <div class="sheet-actions">
-        <button id="clear-history" type="button" class="sheet-btn danger">Rensa alla resultat</button>
+        <button id="clear-history" type="button" class="sheet-btn danger">Rensa resultat för det här passet</button>
+      </div>
+      <button type="button" class="sheet-btn cancel" data-close>Stäng</button>
+    </div>
+  </div>
+
+  <!-- Sheet: välj pass (startskärmen) -->
+  <div id="sheet-passes" class="sheet-wrap" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-passes-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <h2 id="sheet-passes-title" class="sheet-title">Välj pass</h2>
+      <div id="pass-list" class="sheet-actions pass-list"></div>
+      <button id="new-pass" type="button" class="sheet-btn accent">+ Nytt pass</button>
+      <button type="button" class="sheet-btn cancel" data-close>Stäng</button>
+    </div>
+  </div>
+
+  <!-- Sheet: nytt pass – välj typ -->
+  <div id="sheet-new" class="sheet-wrap" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-new-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <h2 id="sheet-new-title" class="sheet-title">Nytt pass</h2>
+      <div class="sheet-actions">
+        <button type="button" class="sheet-btn type-btn" data-new-type="amrap">
+          <span class="po-name">AMRAP</span>
+          <span class="po-sub">Så många rundor som möjligt på tid. Rundor och rekord sparas.</span>
+        </button>
+        <button type="button" class="sheet-btn type-btn" data-new-type="sets">
+          <span class="po-name">Set &amp; reps</span>
+          <span class="po-sub">Uppvärmning, set, reps eller tid och vila.</span>
+        </button>
+      </div>
+      <button type="button" class="sheet-btn cancel" data-close>Avbryt</button>
+    </div>
+  </div>
+
+  <!-- Sheet: val för passet (kugghjulet i rubriken) -->
+  <div id="sheet-pass" class="sheet-wrap" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-pass-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <h2 id="sheet-pass-title" class="sheet-title">Passet</h2>
+      <div class="sheet-actions">
+        <button id="duplicate-pass" type="button" class="sheet-btn">Duplicera pass</button>
+        <button id="delete-pass" type="button" class="sheet-btn danger">Ta bort pass</button>
       </div>
       <button type="button" class="sheet-btn cancel" data-close>Stäng</button>
     </div>
