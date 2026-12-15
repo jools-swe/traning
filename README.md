@@ -21,7 +21,7 @@ figures.js             streckgubbarna (två ställningar per övning)
 sw.js                  offline-stöd (service worker)
 manifest.webmanifest   gör att den beter sig som en app på hemskärmen
 icons/                 appikoner
-fonts/                 Anton (rubriktypsnitt i temat Rebel, SIL Open Font License)
+fonts/                 Space Grotesk (typsnitt i temat Storm, SIL Open Font License)
 ```
 
 ---

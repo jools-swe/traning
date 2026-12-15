@@ -494,175 +494,309 @@ body::before {
 .done-choice .pill-btn { width: 100%; }
 .done-choice .pill-btn { margin-top: 0; }
 
-/* Element som bara syns i vissa teman */
-.home-hero, .bolt { display: none; }
+.run-meta { min-width: 0; }
+#run-count { font-size: 14px; }
+
+/* Peppkommentar överst på startskärmen (alla teman) */
+.home-pep { font-size: 21px; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; max-width: 92%; margin: 2px 0 6px; }
+.bolt { display: none; }
+
+/* ---------- Kombinationsknappen: en knapp, delad med en linje ---------- */
+.start-bar { gap: 0; }
+.start-main { border-radius: 22px 0 0 22px; }
+.start-pick { border-radius: 0 22px 22px 0; border-left: 1px solid rgba(0, 0, 0, .28); }
+
+/* ---------- Rekordkortet: alla pass med sitt rekord ---------- */
+.rec-list { display: grid; margin: 0 -8px -6px; }
+.rec-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 8px; text-align: left; border-radius: 10px; }
+.rec-row + .rec-row { border-top: 1px solid var(--line); border-radius: 0; }
+.rec-row:active { background: var(--surface-2); }
+.rec-text { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.rec-name { font-size: 17px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-row:not(.active) .rec-name { color: var(--muted); }
+.rec-sub { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-score { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rec-score small { font-size: .55em; color: var(--muted); font-weight: 700; }
+.rec-score.none { color: var(--line); }
+.rec-row.active .rec-score:not(.none) { color: var(--accent); }
+
+
+.sm-arrow { display: none; }
+.sm-text { display: grid; gap: 2px; min-width: 0; justify-items: start; }
+.rec-name { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.rec-name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-active { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
 
 /* =========================================================
-   TEMA: REBEL – 90-tal/skate. Grova smala versaler (Anton),
-   liten serif i gemener som kontrast, klistermärken med
-   hårda skuggor. Aktiveras med <html data-theme="rebel">.
-   Typsnitt: Anton, SIL Open Font License (fonts/ANTON-LICENSE.txt).
+   TEMA: STORM – mörkt, luftigt, flytande. Grafit + röd-orange glöd.
+   Inga boxar på startskärmen: text som svävar i luft.
+   Typsnitt: Space Grotesk (SIL OFL, fonts/SPACE-GROTESK-LICENSE.txt).
    ========================================================= */
 @font-face {
-  font-family: "Anton";
-  src: url("fonts/anton.woff2") format("woff2");
-  font-weight: 400;
+  font-family: "Space Grotesk";
+  src: url("fonts/space-grotesk.woff2") format("woff2");
+  font-weight: 300 700;
   font-display: swap;
 }
 
-html[data-theme="rebel"] {
-  --bg: #141414;
-  --surface: #1e1e1e;
-  --surface-2: #2a2a2a;
-  --line: #343434;
-  --text: #f2f2ee;
-  --muted: #9a9d98;
-  --accent: #5cf27a;
-  --accent-ink: #0d0d0d;
-  --teal: #1d4a3e;
-  --teal-2: #2f6e5c;
-  --danger: #ff6a4d;
-  --display: "Anton", Impact, "Arial Narrow", sans-serif;
-  --serif: ui-serif, "New York", Georgia, serif;
-  --r: 6px;
+html[data-theme="storm"] {
+  --bg: #0e0e0f;
+  --surface: #171718;
+  --surface-2: #212123;
+  --line: #2a2a2d;
+  --text: #f2efec;
+  --muted: #8b8885;
+  --accent: #ff4a1f;
+  --accent-2: #ff8a5c;
+  --accent-ink: #120b08;
+  --danger: #ff5a4f;
 }
+html[data-theme="storm"] body { font-family: "Space Grotesk", -apple-system, system-ui, sans-serif; }
+html[data-theme="storm"] * { box-shadow: none !important; }
+html[data-theme="storm"] input, html[data-theme="storm"] button { font-family: inherit; }
 
-/* --- Typografi --- */
-html[data-theme="rebel"] .home-hero,
-html[data-theme="rebel"] .dc-head h2,
-html[data-theme="rebel"] .settings-top h1,
-html[data-theme="rebel"] .title,
-html[data-theme="rebel"] .done-title,
-html[data-theme="rebel"] .done-score,
-html[data-theme="rebel"] .stat-value,
-html[data-theme="rebel"] .tile-score,
-html[data-theme="rebel"] .sm-title,
-html[data-theme="rebel"] .clock,
-html[data-theme="rebel"] .value,
-html[data-theme="rebel"] .po-name,
-html[data-theme="rebel"] .group-title {
-  font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: .01em; line-height: .95;
+/* --- Startskärmen: luft, ingen box, glöd nertill --- */
+html[data-theme="storm"] .home { gap: 0; background: var(--bg); position: relative; overflow: clip; }
+html[data-theme="storm"] .home-date { font-size: 12px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; color: var(--muted); }
+html[data-theme="storm"] .home-pep {
+  font-size: clamp(28px, 8.4vw, 38px); font-weight: 300; line-height: 1.12; letter-spacing: -.02em;
+  max-width: 100%; margin: 34px 0 40px;
 }
-html[data-theme="rebel"] .home-hero {
-  display: block; font-size: clamp(54px, 16vw, 80px); margin: -2px 0 4px;
+html[data-theme="storm"] .dc-head h2 { font-size: 12px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; color: var(--muted); }
+html[data-theme="storm"] .dc-right { font-size: 12px; font-weight: 500; letter-spacing: .08em; color: var(--muted); }
+html[data-theme="storm"] .dc-line { font-size: 19px; font-weight: 400; color: var(--text); line-height: 1.35; }
+html[data-theme="storm"] .dc-line.accent { color: var(--accent-2); font-weight: 500; }
+
+/* Veckan: tunna ringar, liten glödande plupp inne i ringen */
+html[data-theme="storm"] .week-dots { justify-items: start; }
+html[data-theme="storm"] .wd-dot { position: relative; width: 26px; height: 26px; border: 1px solid #3a3a3d; background: transparent; }
+html[data-theme="storm"] .wd-dot.done { background: transparent; border-color: #3a3a3d; }
+html[data-theme="storm"] .wd-dot.done::after {
+  content: ""; position: absolute; inset: 0; margin: auto; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--accent);
 }
-/* Den lilla serifen i gemener – kontrasten från referensen */
-html[data-theme="rebel"] .home-hero em,
-html[data-theme="rebel"] .sub,
-html[data-theme="rebel"] .dc-line.accent {
-  font-family: var(--serif); font-style: normal; text-transform: none; font-weight: 400; color: var(--accent); letter-spacing: 0;
+html[data-theme="storm"] .wd-dot.today { border-color: var(--text); }
+html[data-theme="storm"] .wd { justify-items: center; }
+html[data-theme="storm"] .wd-label { font-size: 11px; font-weight: 500; letter-spacing: .1em; color: var(--muted); }
+
+/* Rekord: fri lista, hårfina linjer */
+html[data-theme="storm"] .rec-list { margin: 0; }
+html[data-theme="storm"] .rec-row { padding: 14px 0; border-radius: 0; }
+html[data-theme="storm"] .rec-row + .rec-row { border-top: 1px solid var(--line); }
+html[data-theme="storm"] .rec-name { font-size: 19px; font-weight: 500; letter-spacing: -.01em; }
+html[data-theme="storm"] .rec-row:not(.active) .rec-name { color: var(--muted); }
+html[data-theme="storm"] .rec-active { color: var(--accent-2); font-weight: 500; letter-spacing: .18em; }
+html[data-theme="storm"] .rec-sub { font-size: 13px; }
+html[data-theme="storm"] .rec-score { font-size: 34px; font-weight: 300; letter-spacing: -.03em; }
+html[data-theme="storm"] .rec-score small { font-weight: 300; }
+html[data-theme="storm"] .rec-row.active .rec-score:not(.none) { color: var(--text); }
+html[data-theme="storm"] .rec-score.none { color: #3a3a3d; }
+
+/* Starta: mörk knapp på glöden, pilruta till vänster (som "Swipe to get started") */
+html[data-theme="storm"] .start-bar { background: transparent; padding-top: 18px; }
+html[data-theme="storm"] .start-main, html[data-theme="storm"] .start-pick {
+  background: #161616; color: var(--text); min-height: 72px; border: 1px solid rgba(0, 0, 0, .6);
 }
-html[data-theme="rebel"] .home-hero em { font-size: .52em; }
-html[data-theme="rebel"] .home-date { font-size: 13px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-html[data-theme="rebel"] .settings-top h1 { font-size: 40px; }
-html[data-theme="rebel"] .dc-head h2 { font-size: 30px; }
-html[data-theme="rebel"] .title { font-size: clamp(50px, 15vw, 88px); }
-html[data-theme="rebel"] .sub { font-size: clamp(22px, 6.5vw, 30px); }
-html[data-theme="rebel"] .clock { font-size: 52px; }
-html[data-theme="rebel"] .value small { font-family: var(--display); }
-html[data-theme="rebel"] .stat-value { font-size: 46px; }
-html[data-theme="rebel"] .stat-value small { font-family: var(--display); color: inherit; opacity: .55; }
-html[data-theme="rebel"] .tile-score { font-size: 40px; }
-html[data-theme="rebel"] .done-title { font-size: 88px; color: var(--accent); }
-html[data-theme="rebel"] .done-score { font-size: 64px; }
-html[data-theme="rebel"] .po-name { font-size: 26px; }
-html[data-theme="rebel"] .group-title { font-size: 24px; color: var(--accent); }
-html[data-theme="rebel"] .group h2,
-html[data-theme="rebel"] .stat-label,
-html[data-theme="rebel"] .tile-min,
-html[data-theme="rebel"] .sheet-title { font-weight: 800; letter-spacing: .14em; }
-
-/* --- Ytor: platta block, liten radie, hårda skuggor --- */
-html[data-theme="rebel"] .card,
-html[data-theme="rebel"] .item,
-html[data-theme="rebel"] .name-row,
-html[data-theme="rebel"] .stat,
-html[data-theme="rebel"] .record-tile,
-html[data-theme="rebel"] .field input,
-html[data-theme="rebel"] .seg,
-html[data-theme="rebel"] .add-btn,
-html[data-theme="rebel"] .sheet-actions { border-radius: var(--r); }
-html[data-theme="rebel"] .field input { border-width: 2px; background: #0e0e0e; }
-html[data-theme="rebel"] .seg { border-width: 2px; }
-html[data-theme="rebel"] .seg button { border-radius: 3px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
-html[data-theme="rebel"] .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
-html[data-theme="rebel"] .add-btn { border: 2px dashed var(--teal-2); text-transform: uppercase; font-weight: 800; letter-spacing: .06em; }
-
-html[data-theme="rebel"] .dash { gap: 18px; }
-html[data-theme="rebel"] .dash-card { border-radius: var(--r); box-shadow: 6px 6px 0 #000; }
-/* Etiketten uppe till höger på korten: snett klistermärke */
-html[data-theme="rebel"] .dc-right {
-  border: 2px solid currentColor; border-radius: 3px; padding: 2px 8px;
-  font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; transform: rotate(3deg);
+html[data-theme="storm"] .start-main {
+  border-radius: 18px 0 0 18px; display: flex; align-items: center; gap: 14px; padding: 8px 16px 8px 8px; justify-content: flex-start;
 }
-
-/* Veckan: mörkt petrolgrönt kort */
-html[data-theme="rebel"] .dash-card:first-child { background: var(--teal); }
-html[data-theme="rebel"] .dash-card:first-child .dc-right { color: var(--accent); }
-html[data-theme="rebel"] .wd-dot { border: 2px solid var(--teal-2); background: rgba(0, 0, 0, .25); }
-html[data-theme="rebel"] .wd-dot.done { background: var(--accent); border: 2px solid #000; box-shadow: 3px 3px 0 #000; }
-html[data-theme="rebel"] .wd-dot.today:not(.done) { border: 2px dashed var(--accent); }
-html[data-theme="rebel"] .wd-label { color: #b9cfc6; font-weight: 800; }
-html[data-theme="rebel"] .dc-line.accent { font-size: 22px; }
-
-/* Valt pass: knallgrönt kort, svart text */
-html[data-theme="rebel"] .dash-card.dc-pass {
-  background: var(--accent); color: #0d0d0d; box-shadow: 6px 6px 0 var(--teal-2);
-  --muted: #1d4a3e; --line: #0d0d0d;
+html[data-theme="storm"] .start-pick { border-radius: 0 18px 18px 0; border-left: 1px solid #2c2c2e; }
+html[data-theme="storm"] .sm-arrow {
+  display: grid; place-items: center; width: 54px; height: 54px; border-radius: 12px; background: #2a2a2c; flex: none;
 }
-html[data-theme="rebel"] .dc-pass .stat { background: transparent; border: 2px solid #0d0d0d; }
-html[data-theme="rebel"] .dc-pass .stat-label { color: #0d0d0d; }
-html[data-theme="rebel"] .dc-pass .stat-sub { color: #1d4a3e; font-weight: 600; }
-html[data-theme="rebel"] .dc-pass .spark-line { stroke: #0d0d0d; stroke-width: 2.5; }
-html[data-theme="rebel"] .dc-pass .spark-dot { fill: #0d0d0d; }
-html[data-theme="rebel"] .dc-pass .spark-dot.other { fill: var(--accent); stroke: #0d0d0d; stroke-width: 2; }
+html[data-theme="storm"] .sm-arrow svg { width: 24px; height: 24px; fill: none; stroke: var(--text); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html[data-theme="storm"] .sm-title { font-size: 19px; font-weight: 500; letter-spacing: 0; }
+html[data-theme="storm"] .sm-sub { font-size: 13px; font-weight: 400; color: var(--muted); opacity: 1; }
+html[data-theme="storm"] .start-main:disabled { opacity: .6; }
+html[data-theme="storm"] .start-main:active .sm-arrow { background: var(--accent); }
 
-/* Senaste pass: neutralt kort */
-html[data-theme="rebel"] .dash-card:not(:first-child):not(.dc-pass) { background: var(--surface); }
-
-/* --- Knappar --- */
-html[data-theme="rebel"] .pill-btn { border-radius: var(--r); text-transform: uppercase; font-weight: 800; letter-spacing: .06em; box-shadow: 3px 3px 0 #000; }
-html[data-theme="rebel"] .pill-btn.secondary { box-shadow: none; border: 2px solid var(--line); }
-html[data-theme="rebel"] .start-bar { gap: 6px; }
-html[data-theme="rebel"] .start-main {
-  background: var(--text); color: #0d0d0d; border-radius: var(--r);
-  box-shadow: 5px 5px 0 var(--accent) !important;
+/* --- Inställningar och listor: lugna ytor --- */
+html[data-theme="storm"] .card, html[data-theme="storm"] .item { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+html[data-theme="storm"] .group h2, html[data-theme="storm"] .stat-label, html[data-theme="storm"] .tile-min, html[data-theme="storm"] .sheet-title {
+  font-weight: 500; letter-spacing: .22em; color: var(--muted);
 }
-html[data-theme="rebel"] .start-pick { border-radius: var(--r); background: var(--accent); box-shadow: 5px 5px 0 var(--teal-2); }
-html[data-theme="rebel"] .sm-title { font-size: 38px; display: inline-flex; align-items: center; gap: 8px; }
-html[data-theme="rebel"] .bolt { display: inline-block; width: 26px; height: 26px; fill: var(--accent); stroke: #0d0d0d; stroke-width: 1.6; stroke-linejoin: round; transform: rotate(-6deg); }
-html[data-theme="rebel"] .sm-sub { opacity: .7; font-weight: 700; }
-html[data-theme="rebel"] .start-main:disabled { background: var(--surface-2); color: var(--muted); box-shadow: none !important; }
-html[data-theme="rebel"] #run-quit { border-radius: var(--r); border: 2px solid var(--line); text-transform: uppercase; letter-spacing: .06em; }
+html[data-theme="storm"] .settings-top h1 { font-size: 30px; font-weight: 500; letter-spacing: -.02em; }
+html[data-theme="storm"] .field input, html[data-theme="storm"] .seg { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; }
+html[data-theme="storm"] .seg button { border-radius: 9px; font-weight: 500; }
+html[data-theme="storm"] .seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+html[data-theme="storm"] .pill-btn { background: var(--text); color: var(--bg); font-weight: 600; border-radius: 14px; }
+html[data-theme="storm"] .pill-btn.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
+html[data-theme="storm"] .record-tile { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; }
+html[data-theme="storm"] .record-tile.active { border-color: var(--accent); }
+html[data-theme="storm"] .tile-score { font-weight: 300; font-size: 36px; letter-spacing: -.03em; }
+html[data-theme="storm"] .tile-score small { font-weight: 300; }
+html[data-theme="storm"] .tile-star, html[data-theme="storm"] .hist-mark.active, html[data-theme="storm"] .add-btn,
+html[data-theme="storm"] .group-title, html[data-theme="storm"] .po-check, html[data-theme="storm"] .sheet-btn.accent { color: var(--accent-2); }
+html[data-theme="storm"] .group-title { font-weight: 500; }
+html[data-theme="storm"] .pass-option.active .po-name { color: var(--text); }
+html[data-theme="storm"] .po-name { font-weight: 500; font-size: 19px; }
+html[data-theme="storm"] .sheet { background: var(--surface); border-top: 1px solid var(--line); border-radius: 22px 22px 0 0; }
+html[data-theme="storm"] .sheet-btn { background: var(--surface-2); font-weight: 500; }
 
-/* --- Under passet --- */
-html[data-theme="rebel"] .label {
-  display: inline-block; border: 2px solid var(--accent); border-radius: 3px; padding: 3px 10px;
-  font-weight: 800; transform: rotate(-2deg);
+/* --- Under passet: lätt typografi, glöd i accenten --- */
+html[data-theme="storm"] .label { color: var(--accent-2); font-weight: 500; letter-spacing: .22em; font-size: 13px; }
+html[data-theme="storm"] .title { font-weight: 400; letter-spacing: -.03em; font-size: clamp(40px, 11.5vw, 64px); }
+html[data-theme="storm"] .sub { font-weight: 300; color: var(--muted); }
+html[data-theme="storm"] .clock { font-weight: 300; font-size: 46px; letter-spacing: -.03em; }
+html[data-theme="storm"] .value { font-weight: 300; letter-spacing: -.05em; }
+html[data-theme="storm"] .run.amrap-layout .value,
+html[data-theme="storm"] .run[data-kind="rest"] .value,
+html[data-theme="storm"] .run[data-kind="prep"] .value { color: var(--accent); }
+html[data-theme="storm"] .run.final .clock { color: var(--accent); }
+html[data-theme="storm"] #run-quit { background: transparent !important; border: 1px solid var(--line); border-radius: 14px !important; font-weight: 500; }
+html[data-theme="storm"] .fig-limb { stroke: var(--text); stroke-width: 4.5; }
+html[data-theme="storm"] .fig-head { fill: var(--text); }
+html[data-theme="storm"] .fig-kb { fill: var(--accent); }
+html[data-theme="storm"] .fig-kb-handle { stroke: var(--accent); }
+html[data-theme="storm"] .fig-ground { stroke: var(--line); stroke-width: 1.5; }
+html[data-theme="storm"] .banner { border-radius: 999px; border-width: 1px; font-weight: 500; }
+html[data-theme="storm"] .banner[data-level="beat"] { background: var(--accent); color: var(--accent-ink); }
+html[data-theme="storm"] .pace.ahead { color: var(--accent-2); }
+html[data-theme="storm"] .done-title { font-weight: 300; font-size: 64px; letter-spacing: -.04em; color: var(--text); }
+html[data-theme="storm"] .done-score { font-weight: 300; letter-spacing: -.03em; }
+html[data-theme="storm"] .done-badge { color: var(--accent-2); font-weight: 500; }
+.home { grid-template-rows: auto auto 1fr auto; }
+
+/* ---------- Storm: justeringar ---------- */
+/* Fetare vikter överlag */
+html[data-theme="storm"] body { font-weight: 500; }
+html[data-theme="storm"] .home-pep { font-weight: 400; }
+html[data-theme="storm"] .home-date,
+html[data-theme="storm"] .dc-head h2,
+html[data-theme="storm"] .group h2,
+html[data-theme="storm"] .stat-label,
+html[data-theme="storm"] .tile-min,
+html[data-theme="storm"] .sheet-title,
+html[data-theme="storm"] .label { font-weight: 600; }
+html[data-theme="storm"] .dc-right,
+html[data-theme="storm"] .wd-label,
+html[data-theme="storm"] .rec-sub,
+html[data-theme="storm"] .sm-sub { font-weight: 500; }
+html[data-theme="storm"] .dc-line { font-weight: 500; }
+html[data-theme="storm"] .dc-line.accent,
+html[data-theme="storm"] .rec-name,
+html[data-theme="storm"] .rec-active,
+html[data-theme="storm"] .sm-title,
+html[data-theme="storm"] .po-name,
+html[data-theme="storm"] .group-title,
+html[data-theme="storm"] .settings-top h1 { font-weight: 600; }
+html[data-theme="storm"] .rec-score, html[data-theme="storm"] .rec-score small,
+html[data-theme="storm"] .tile-score, html[data-theme="storm"] .tile-score small,
+html[data-theme="storm"] .clock, html[data-theme="storm"] .value,
+html[data-theme="storm"] .done-title, html[data-theme="storm"] .done-score { font-weight: 400; }
+html[data-theme="storm"] .title { font-weight: 500; }
+html[data-theme="storm"] .sub { font-weight: 400; }
+
+/* Samma avstånd överallt: rubrik → innehåll 16px, sektion → sektion 32px + kort streck */
+html[data-theme="storm"] .dash { gap: 0; }
+html[data-theme="storm"] .dash-card { background: transparent; border: 0; padding: 0; gap: 16px; position: relative; }
+html[data-theme="storm"] .dash-card + .dash-card { margin-top: 32px; padding-top: 32px; }
+html[data-theme="storm"] .dash-card + .dash-card::before {
+  content: ""; position: absolute; top: 0; left: 0; width: 28px; height: 3px; border-radius: 2px; background: #3d3b39;
 }
-html[data-theme="rebel"] .run[data-kind="rest"] .value,
-html[data-theme="rebel"] .run[data-kind="prep"] .value { color: var(--accent); }
-html[data-theme="rebel"] .run.amrap-layout .value { color: var(--accent); }
-html[data-theme="rebel"] .banner { border-radius: 3px; border-width: 2px; text-transform: uppercase; letter-spacing: .06em; transform: rotate(-2deg); }
-html[data-theme="rebel"] .banner[data-level="strong"] { background: var(--teal); }
-html[data-theme="rebel"] .banner[data-level="beat"] { box-shadow: 4px 4px 0 #000 !important; }
+html[data-theme="storm"] .rec-row:first-child { padding-top: 0; }
+html[data-theme="storm"] .rec-row:last-child { padding-bottom: 0; }
+html[data-theme="storm"] .home-pep { margin: 32px 0 40px; }
 
-/* Streckgubben som klistermärke: tjock grön linje med hård skugga */
-html[data-theme="rebel"] .figure { filter: drop-shadow(5px 5px 0 var(--teal-2)); }
-html[data-theme="rebel"] .fig-limb { stroke-width: 8; }
-html[data-theme="rebel"] .fig-kb { fill: var(--text); stroke: #0d0d0d; stroke-width: 2.5; }
-html[data-theme="rebel"] .fig-ground { stroke: var(--teal-2); stroke-width: 4; }
 
-/* --- Sheets och listor --- */
-html[data-theme="rebel"] .sheet { border-radius: 12px 12px 0 0; border-top: 3px solid var(--accent); }
-html[data-theme="rebel"] .sheet-btn { text-transform: uppercase; letter-spacing: .05em; font-weight: 800; }
-html[data-theme="rebel"] .po-sub { text-transform: none; letter-spacing: 0; }
-html[data-theme="rebel"] .record-tile.active { border: 2px solid var(--accent); box-shadow: 4px 4px 0 #000; }
-/* Anton har hög accent på Å/Ä/Ö – ge luft så prickarna inte klipps */
-html[data-theme="rebel"] .dc-head h2,
-html[data-theme="rebel"] .settings-top h1,
-html[data-theme="rebel"] .po-name,
-html[data-theme="rebel"] .title { line-height: 1.12; padding-top: .04em; }
-html[data-theme="rebel"] #run-quit { border-radius: var(--r) !important; letter-spacing: .04em; }
-.run-meta { min-width: 0; }
-#run-count { font-size: 14px; }
+/* Starta: blixt utan bakgrundsruta */
+html[data-theme="storm"] .sm-arrow { width: 30px; height: 30px; background: transparent; border-radius: 0; margin-left: 8px; }
+html[data-theme="storm"] .sm-arrow svg { width: 26px; height: 26px; fill: var(--accent); stroke: none; }
+html[data-theme="storm"] .start-main:active .sm-arrow { background: transparent; }
+html[data-theme="storm"] .start-main { padding-left: 14px; gap: 12px; }
+
+
+/* Starta: hela knappen orange */
+html[data-theme="storm"] .start-main, html[data-theme="storm"] .start-pick {
+  background: var(--accent); color: var(--accent-ink); border: 0;
+}
+html[data-theme="storm"] .start-pick { border-left: 1px solid rgba(0, 0, 0, .25); }
+html[data-theme="storm"] .sm-sub { color: rgba(18, 11, 8, .72); }
+html[data-theme="storm"] .sm-arrow svg { fill: var(--accent-ink); }
+html[data-theme="storm"] .start-main:active, html[data-theme="storm"] .start-pick:active { filter: brightness(.92); }
+html[data-theme="storm"] .start-main:disabled { background: var(--surface-2); color: var(--muted); opacity: 1; }
+
+/* ---------- Startskärm: bara pepp + Starta ---------- */
+.top-actions { display: flex; align-items: center; gap: 2px; }
+.home { grid-template-rows: auto 1fr auto; }
+.home-pep {
+  align-self: center; cursor: pointer; -webkit-user-select: none; user-select: none;
+  font-size: clamp(34px, 10vw, 48px); line-height: 1.1; margin: 0; padding: 24px 0;
+}
+html[data-theme="storm"] .home-pep { font-size: clamp(38px, 11vw, 54px); font-weight: 400; letter-spacing: -.03em; line-height: 1.06; margin: 0; }
+.home-pep:active { opacity: .7; }
+
+/* ---------- Statistik-vyn ---------- */
+.stats .dash { margin-top: 20px; padding-bottom: 40px; }
+
+/* Peppen ovanpå glöden: lite skugga i texten för läsbarhet */
+html[data-theme="storm"] .home-pep { text-shadow: 0 1px 24px rgba(14, 14, 15, .45); }
+/* Långa ord i peppen får brytas i stället för att göra sidan bredare */
+.home-pep { overflow-wrap: anywhere; hyphens: manual; max-width: 100%; }
+body { overflow-x: clip; }
+
+/* =========================================================
+   Storm: det glödande ögat bakom peppen.
+   Tre lager: brett dis (utdraget åt vänster), iris och het kärna.
+   Alla andas och ändrar form i olika takt – organiskt och levande.
+   ========================================================= */
+.eye { display: none; }
+.pep-wrap { align-self: center; position: relative; }
+.pep-wrap .home-pep { align-self: auto; }
+html[data-theme="storm"] .pep-wrap { isolation: isolate; }
+html[data-theme="storm"] .pep-wrap .home-pep { position: relative; z-index: 1; }
+html[data-theme="storm"] .eye { display: block; position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+html[data-theme="storm"] .eye > span { position: absolute; display: block; }
+
+/* Diset: brett, platt, sträcker sig långt ut åt vänster */
+html[data-theme="storm"] .eye-haze {
+  left: -150%; right: -5%; top: -26%; bottom: -26%;
+  background: radial-gradient(ellipse 62% 50% at 52% 50%, rgba(255, 74, 31, .5) 0%, rgba(255, 60, 20, .2) 50%, rgba(255, 60, 20, 0) 100%);
+  filter: blur(30px);
+  border-radius: 62% 38% 46% 54% / 55% 45% 55% 45%;
+  animation: eye-haze 16s ease-in-out infinite alternate;
+}
+/* Irisen: mandelformad glöd bakom texten */
+html[data-theme="storm"] .eye-iris {
+  left: -120%; right: 18%; top: 4%; bottom: 4%;
+  background: radial-gradient(ellipse 55% 50% at 58% 50%, rgba(255, 78, 34, .8) 0%, rgba(255, 58, 18, .4) 45%, rgba(255, 58, 18, 0) 78%);
+  filter: blur(22px);
+  border-radius: 70% 30% 60% 40% / 50% 60% 40% 50%;
+  animation: eye-iris 9s ease-in-out infinite alternate, eye-breathe 5.5s ease-in-out infinite;
+}
+/* Kärnan: liten, het, pulserar */
+html[data-theme="storm"] .eye-core {
+  left: -22%; width: 46%; top: 28%; height: 44%;
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255, 176, 128, .9) 0%, rgba(255, 96, 46, .6) 40%, rgba(255, 74, 31, 0) 75%);
+  filter: blur(16px);
+  mix-blend-mode: screen;
+  border-radius: 55% 45% 60% 40% / 45% 55% 45% 55%;
+  animation: eye-core 3.6s ease-in-out infinite, eye-drift 11s ease-in-out infinite alternate;
+}
+@keyframes eye-haze {
+  0%   { border-radius: 62% 38% 46% 54% / 55% 45% 55% 45%; transform: translateX(0) scaleY(1); }
+  50%  { border-radius: 48% 52% 58% 42% / 42% 58% 44% 56%; transform: translateX(-3%) scaleY(1.08); }
+  100% { border-radius: 70% 30% 40% 60% / 60% 40% 60% 40%; transform: translateX(2%) scaleY(.94); }
+}
+@keyframes eye-iris {
+  0%   { border-radius: 70% 30% 60% 40% / 50% 60% 40% 50%; }
+  50%  { border-radius: 55% 45% 42% 58% / 62% 44% 56% 38%; }
+  100% { border-radius: 64% 36% 70% 30% / 44% 52% 48% 56%; }
+}
+@keyframes eye-breathe {
+  0%, 100% { opacity: .78; transform: scale(.96, .92); }
+  50%      { opacity: 1;   transform: scale(1.04, 1.06); }
+}
+@keyframes eye-core {
+  0%, 100% { opacity: .55; transform: scale(.85); }
+  45%      { opacity: .95; transform: scale(1.12); }
+  60%      { opacity: .8;  transform: scale(1.02); }
+}
+@keyframes eye-drift {
+  0%   { translate: -6% 2%; }
+  50%  { translate: 4% -4%; }
+  100% { translate: -2% 5%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="storm"] .eye > span { animation: none; }
+}

@@ -20,28 +20,46 @@
 </head>
 <body>
 
-  <!-- START: dashboard + Starta-knapp -->
+  <!-- START: pepp + Starta-knapp -->
   <main id="view-home" class="view home">
     <header class="home-top">
       <p id="home-date" class="home-date"></p>
-      <button id="open-settings" class="icon-btn" aria-label="Inställningar för appen">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
-      </button>
+      <div class="top-actions">
+        <button id="open-stats" class="icon-btn" aria-label="Statistik">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/></svg>
+        </button>
+        <button id="open-settings" class="icon-btn" aria-label="Inställningar för appen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+        </button>
+      </div>
     </header>
 
-    <h1 class="home-hero" aria-hidden="true">Dags att <em>köra.</em></h1>
-
-    <section id="dash" class="dash" aria-label="Översikt"></section>
+    <div class="pep-wrap">
+      <div class="eye" aria-hidden="true"><span class="eye-haze"></span><span class="eye-iris"></span><span class="eye-core"></span></div>
+      <p id="home-pep" class="home-pep" role="button" tabindex="0" aria-label="Ny pepp"></p>
+    </div>
 
     <div class="start-bar">
       <button id="start" type="button" class="start-main">
-        <span class="sm-title"><svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.5h6.5L9 22l10-12.5h-6.6L13.5 2Z"/></svg>Starta</span>
-        <span id="home-summary" class="sm-sub"></span>
+        <span class="sm-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13.6 2.5 5 13.2h6.2L10 21.5l8.9-11.1h-6.3l1-7.9Z"/></svg></span>
+        <span class="sm-text">
+          <span class="sm-title">Starta</span>
+          <span id="home-summary" class="sm-sub"></span>
+        </span>
       </button>
       <button id="pass-picker" type="button" class="start-pick" aria-haspopup="dialog" aria-label="Välj pass">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
       </button>
     </div>
+  </main>
+
+  <!-- STATISTIK -->
+  <main id="view-stats" class="view settings stats" hidden>
+    <header class="settings-top">
+      <h1>Statistik</h1>
+      <button id="close-stats" class="pill-btn small">Klar</button>
+    </header>
+    <section id="dash" class="dash" aria-label="Statistik"></section>
   </main>
 
   <!-- PASS -->

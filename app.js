@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-15h';
+const APP_VERSION = '2026-12-15u';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -151,7 +151,7 @@ function cleanConfig(raw) {
     prep: clampInt(o.prep, 0, LIMITS.prep, 5),
     sound: ['on', 'always', 'off'].includes(o.sound) ? o.sound : 'on',
     weekGoal: clampInt(o.weekGoal, 1, 7, 1), // pass per vecka för streaken
-    theme: o.theme === 'rebel' ? 'rebel' : 'neon',
+    theme: ['storm', 'rebel', 'mono'].includes(o.theme) ? 'storm' : 'neon', // äldre teman → Storm
   };
 }
 
@@ -245,8 +245,7 @@ const normList = (names) => names.map((n) => n.trim().toLowerCase()).sort().join
 const activePass = () => config.passes.find((p) => p.id === config.activeId) || config.passes[0];
 const passHistory = (p = activePass()) => history.filter((h) => h.pid === p.id);
 
-function currentSetup(minutes) {
-  const p = activePass();
+function currentSetup(minutes, p = activePass()) {
   return { pid: p.id, min: minutes ?? p.minutes, kg: p.weight, reps: p.reps, ex: amrapNames(p) };
 }
 
@@ -398,7 +397,7 @@ function allowSleep() {
 
 /* ---------- Vyer ---------- */
 
-const views = ['home', 'run', 'done', 'settings', 'exercises', 'global'];
+const views = ['home', 'run', 'done', 'settings', 'exercises', 'global', 'stats'];
 function show(name) {
   for (const v of views) $(`view-${v}`).hidden = v !== name;
   window.scrollTo(0, 0);
@@ -415,14 +414,63 @@ function passSummary(p) {
     : 'Set & reps · inga övningar än';
 }
 
+/* ---------- Peppkommentar (på skoj) ---------- */
+
+const PEP = {
+  any: [
+    'Dags att kötta, svagis!',
+    'Fan, du ser ut att vara 60.',
+    'Soffan har saknat dig. Den får fortsätta sakna.',
+    'Kettlebellen undrar om du har flyttat.',
+    'Dina muskler har gjort en saknadsanmälan.',
+    'Starta innan du hinner komma på en ursäkt.',
+    'Ingen ursäkt är bra nog idag. Inte ens din.',
+    'Mormor lyfter tyngre än du. Bevisa motsatsen.',
+    'Garaget är kallt. Bli varm på riktigt.',
+    'Svettas nu, gnäll sen.',
+    'Du är inte trött. Du är bekväm.',
+    'Ryggen tackar dig om 20 år. Kanske.',
+  ],
+  december: [
+    'Nu har du ätit för mycket lussebullar. Dags att svettas!',
+    'Julskinkan väntar. Förtjäna den.',
+    'Pepparkakor räknas inte som träningskost.',
+    'Tomten är fet. Var inte som tomten.',
+  ],
+  doneToday: [
+    'Bra kört idag. Du får äta en lussebulle. En.',
+    'Redan tränat? Kolla på dig, nästan en atlet.',
+    'Godkänt för idag. Gå och duscha, du luktar.',
+  ],
+  longAgo: [
+    'En vecka utan pass? Kettlebellen har börjat rosta.',
+    'Välkommen tillbaka. Vi trodde du hade dött.',
+    'Länge sen sist. Musklerna har redan gett upp på dig.',
+  ],
+};
+
+function pickPep() {
+  const today = dayKey(new Date());
+  const last = history.reduce((a, h) => (!a || h.d > a ? h.d : a), null);
+  const daysSince = last ? Math.floor((Date.now() - new Date(last).getTime()) / DAY_MS) : null;
+  let pool = PEP.any;
+  if (last && dayKey(last) === today) pool = PEP.doneToday;
+  else if (daysSince !== null && daysSince >= 7) pool = PEP.longAgo;
+  else if (new Date().getMonth() === 11) pool = [...PEP.any, ...PEP.december, ...PEP.december];
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+let pepText = null; // slumpas en gång per gång appen öppnas (och efter ett pass)
+
 function renderHome() {
   const p = activePass();
+  if (!pepText) pepText = pickPep();
+  $('home-pep').textContent = pepText;
   const ok = p.type === 'amrap' ? amrapNames(p).length > 0 : buildQueue(p, config.prep).some((st) => st.kind === 'work');
   $('start').disabled = !ok;
   $('home-summary').textContent = joinDot(p.name, ok ? shortSummary(p) : 'inga övningar än');
   const d = new Date().toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
   $('home-date').textContent = d.charAt(0).toUpperCase() + d.slice(1);
-  renderDash();
 }
 
 function shortSummary(p) {
@@ -508,73 +556,30 @@ function weekCard() {
   );
 }
 
-// Liten kurva: senaste resultaten för passet på samma tid (alla vikter). Nuvarande upplägg i grönt.
-function sparkline(points) {
-  const NS = 'http://www.w3.org/2000/svg';
-  const W = 300, H = 56, pad = 6;
-  const vals = points.map((p) => p.v);
-  const min = Math.min(...vals), max = Math.max(...vals);
-  const x = (i) => pad + (i * (W - 2 * pad)) / (points.length - 1);
-  const y = (v) => (max === min ? H / 2 : H - pad - ((v - min) * (H - 2 * pad)) / (max - min));
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.setAttribute('class', 'spark');
-  svg.setAttribute('aria-hidden', 'true');
-  const line = document.createElementNS(NS, 'polyline');
-  line.setAttribute('points', points.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' '));
-  line.setAttribute('class', 'spark-line');
-  svg.append(line);
-  points.forEach((p, i) => {
-    const c = document.createElementNS(NS, 'circle');
-    c.setAttribute('cx', x(i).toFixed(1)); c.setAttribute('cy', y(p.v).toFixed(1)); c.setAttribute('r', '3.5');
-    c.setAttribute('class', p.current ? 'spark-dot' : 'spark-dot other');
-    svg.append(c);
-  });
-  return svg;
-}
-
-function passCard() {
-  const p = activePass();
-  const mine = passHistory(p);
-  if (p.type === 'amrap') {
-    const best = bestFor(currentSetup());
-    const sameTime = mine.filter((h) => h.kind !== 'sets' && h.min === p.minutes);
-    const last = sameTime[sameTime.length - 1];
-    const recent = sameTime.slice(-10).map((h) => ({ v: h.r + h.x / Math.max(1, h.n), current: sameSetup(h, currentSetup(h.min)) }));
-    return dashCard(p.name, `${p.minutes} min`,
-      el('div', { class: 'dc-stats' },
-        el('div', { class: 'stat' },
-          el('span', { class: 'stat-label', text: 'Rekord' }),
-          el('span', { class: 'stat-value' }, best ? String(best.r) : '–', best && best.x ? el('small', { text: ` + ${best.x}` }) : null),
-          el('span', { class: 'stat-sub', text: best ? joinDot(best.r === 1 ? 'runda' : 'rundor', fmtKg(best.kg)) : 'inget än' }),
-        ),
-        el('div', { class: 'stat' },
-          el('span', { class: 'stat-label', text: 'Senast' }),
-          el('span', { class: 'stat-value' }, last ? String(last.r) : '–', last && last.x ? el('small', { text: ` + ${last.x}` }) : null),
-          el('span', { class: 'stat-sub', text: last ? joinDot(relDay(last.d), fmtKg(last.kg)) : 'inget än' }),
-        ),
+// Rekordkortet: alla pass med sitt rekord (nuvarande upplägg och tid). Aktivt pass får suffixet "Aktivt".
+function recordsCard() {
+  const rows = config.passes.map((p) => {
+    const active = p.id === config.activeId;
+    let main;
+    let sub;
+    if (p.type === 'amrap') {
+      const best = bestFor(currentSetup(p.minutes, p));
+      main = best ? el('span', { class: 'rec-score' }, String(best.r), best.x ? el('small', { text: ` + ${best.x}` }) : null) : el('span', { class: 'rec-score none', text: '–' });
+      sub = joinDot(`AMRAP ${p.minutes} min`, fmtKg(p.weight), best && relDay(best.d).toLowerCase());
+    } else {
+      const n = passHistory(p).filter((h) => h.kind === 'sets').length;
+      main = el('span', { class: 'rec-score none', text: '–' });
+      sub = joinDot('Set & reps', n ? `${n} pass gjorda` : 'inga pass än');
+    }
+    return el('div', { class: `rec-row${active ? ' active' : ''}` },
+      el('span', { class: 'rec-text' },
+        el('span', { class: 'rec-name' }, el('span', { class: 'rec-name-text', text: p.name }), active ? el('span', { class: 'rec-active', text: 'Aktivt' }) : null),
+        el('span', { class: 'rec-sub', text: sub }),
       ),
-      recent.length >= 2 ? sparkline(recent) : null,
+      main,
     );
-  }
-  const sets = mine.filter((h) => h.kind === 'sets');
-  const last = sets[sets.length - 1];
-  const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
-  const thisMonth = sets.filter((h) => new Date(h.d) >= monthStart).length;
-  return dashCard(p.name, 'Set & reps',
-    el('div', { class: 'dc-stats' },
-      el('div', { class: 'stat' },
-        el('span', { class: 'stat-label', text: 'Senast' }),
-        el('span', { class: 'stat-value' }, last ? String(Math.max(1, Math.round(last.dur / 60))) : '–', last ? el('small', { text: ' min' }) : null),
-        el('span', { class: 'stat-sub', text: last ? joinDot(relDay(last.d), `${last.sets} set`) : 'inget än' }),
-      ),
-      el('div', { class: 'stat' },
-        el('span', { class: 'stat-label', text: 'Den här månaden' }),
-        el('span', { class: 'stat-value', text: String(thisMonth) }),
-        el('span', { class: 'stat-sub', text: 'pass' }),
-      ),
-    ),
-  );
+  });
+  return dashCard('Rekord', null, el('div', { class: 'rec-list' }, ...rows));
 }
 
 function lastCard() {
@@ -591,13 +596,11 @@ function renderDash() {
   if (!history.length) {
     dash.replaceChildren(
       weekCard(),
-      dashCard('Välkommen', null, el('p', { class: 'dc-line', text: 'Välj pass med pilen nere till höger och tryck Starta. Här ser du sedan din vecka, rekord och hur det går över tid.' })),
+      dashCard('Välkommen', null, el('p', { class: 'dc-line', text: 'Här ser du din vecka, senaste pass och rekord när du kört ditt första pass.' })),
     );
     return;
   }
-  const pc = passCard();
-  pc.classList.add('dc-pass');
-  dash.replaceChildren(...[weekCard(), pc, config.passes.length > 1 ? lastCard() : null].filter(Boolean));
+  dash.replaceChildren(...[weekCard(), lastCard(), recordsCard()].filter(Boolean));
 }
 
 /* ---------- Gemensamt för båda passtyperna ---------- */
@@ -1471,7 +1474,7 @@ function renderGlobal() {
   $('theme-settings').replaceChildren(
     el('div', { class: 'field' },
       el('span', { text: 'Tema' }),
-      segmented([['neon', 'Neon'], ['rebel', 'Rebel']], () => config.theme, (v) => { config.theme = v; applyTheme(); }),
+      segmented([['neon', 'Neon'], ['storm', 'Storm']], () => config.theme, (v) => { config.theme = v; applyTheme(); }),
     ),
   );
   $('goal-settings').replaceChildren(
@@ -1601,8 +1604,8 @@ function migrateOldResults() {
   } catch { /* ignorera */ }
 }
 
-// Tema: 'neon' (mörkblå + grön) eller 'rebel' (90-tal/skate, grovt och grönt).
-const THEME_BG = { neon: '#0a1324', rebel: '#141414' };
+// Tema: 'neon' (mörkblå + grön) eller 'storm' (duotone: svart/grått/vitt + orange).
+const THEME_BG = { neon: "#0a1324", storm: "#0e0e0f" };
 function applyTheme() {
   document.documentElement.dataset.theme = config.theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_BG[config.theme]);
@@ -1615,12 +1618,22 @@ function init() {
   Figures.mount($('run-figure'));
   $('start').addEventListener('click', startWorkout);
   $('open-settings').addEventListener('click', () => { renderGlobal(); show('global'); });
+  $('open-stats').addEventListener('click', () => { renderDash(); show('stats'); });
+  $('close-stats').addEventListener('click', () => { renderHome(); show('home'); });
+  const newPep = () => {
+    const prev = pepText;
+    for (let i = 0; i < 5 && pepText === prev; i++) pepText = pickPep();
+    $('home-pep').textContent = pepText;
+  };
+  $('home-pep').addEventListener('click', newPep);
+  $('home-pep').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); newPep(); } });
   $('close-global').addEventListener('click', () => { saveConfig(); renderHome(); show('home'); });
   $('close-settings').addEventListener('click', () => { saveConfig(); renderHome(); show('home'); });
-  $('done-close').addEventListener('click', () => { renderHome(); show('home'); });
+  $('done-close').addEventListener('click', () => { pepText = null; renderHome(); show('home'); });
   $('done-save').addEventListener('click', () => {
     if (pendingResult) saveResult(pendingResult);
     pendingResult = null;
+    pepText = null;
     renderHome();
     show('home');
   });
