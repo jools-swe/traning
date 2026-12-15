@@ -198,7 +198,5 @@ const Figures = (() => {
     current = null;
   }
 
-  function pose(key, k) { if (svg && DEFS[key]) { stop(); svg.removeAttribute('hidden'); draw(DEFS[key], k); } }
-
-  return { match, mount, play, stop, pose, keys: Object.keys(DEFS) };
+  return { match, mount, play, stop };
 })();

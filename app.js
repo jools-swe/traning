@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-15v';
+const APP_VERSION = '2026-12-15x';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -151,7 +151,6 @@ function cleanConfig(raw) {
     prep: clampInt(o.prep, 0, LIMITS.prep, 5),
     sound: ['on', 'always', 'off'].includes(o.sound) ? o.sound : 'on',
     weekGoal: clampInt(o.weekGoal, 1, 7, 1), // pass per vecka för streaken
-    theme: ['storm', 'rebel', 'mono'].includes(o.theme) ? 'storm' : 'neon', // äldre teman → Storm
   };
 }
 
@@ -629,16 +628,8 @@ function stopRun() {
   allowSleep();
 }
 
-function quitWorkout() {
-  stopRun();
-  run = null;
-  renderHome();
-  show('home');
-}
-
-let doneResult = null;
-
-let pendingResult = null; // avbrutet pass som väntar på Spara / Spara inte
+let doneResult = null;     // sparat resultat som kan ångras med "Spara inte resultatet"
+let pendingResult = null;  // avbrutet pass som väntar på Spara / Spara inte
 
 function saveResult(result) {
   history.push(result);
@@ -1146,14 +1137,10 @@ function cancelExercises() {
   closeExerciseEditor();
 }
 
-function histRow(left, right) {
-  return el('div', { class: 'hist-row' }, el('span', { text: left }), el('span', { text: right }));
-}
-
 const HISTORY_PAGE = 10;
 let showAllHistory = false;
 
-// Ett pass i historiken: tryck för att se upplägget. star = 'active' (grön) | 'old' (grå) | null
+// Ett pass i historiken: tryck för att se upplägget. star = 'active' (orange) | 'old' (grå) | null
 function historyItem(h, star) {
   const body = el('div', { class: 'hist-body' },
     el('p', { class: 'muted', text: joinDot(`${h.min} min`, h.reps && `${h.reps} reps`, fmtKg(h.kg) || 'ingen vikt angiven', h.e && `avslutat efter ${fmtTime(h.e)}`) }),
@@ -1471,12 +1458,6 @@ function renderGeneral() {
 
 // Globala inställningar – gäller alla pass.
 function renderGlobal() {
-  $('theme-settings').replaceChildren(
-    el('div', { class: 'field' },
-      el('span', { text: 'Tema' }),
-      segmented([['neon', 'Neon'], ['storm', 'Storm']], () => config.theme, (v) => { config.theme = v; applyTheme(); }),
-    ),
-  );
   $('goal-settings').replaceChildren(
     el('div', { class: 'field' },
       el('span', { text: 'Pass per vecka' }),
@@ -1604,15 +1585,7 @@ function migrateOldResults() {
   } catch { /* ignorera */ }
 }
 
-// Tema: 'neon' (mörkblå + grön) eller 'storm' (duotone: svart/grått/vitt + orange).
-const THEME_BG = { neon: "#0a1324", storm: "#0e0e0f" };
-function applyTheme() {
-  document.documentElement.dataset.theme = config.theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_BG[config.theme]);
-}
-
 function init() {
-  applyTheme();
   migrateOldResults();
   $('app-version').textContent = `Version ${APP_VERSION}`;
   Figures.mount($('run-figure'));
