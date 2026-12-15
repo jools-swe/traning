@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-16e';
+const APP_VERSION = '2026-12-16f';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -51,18 +51,11 @@ const LEGACY_SETS_ID = 'p-sets';
    pass   = { id, name, type: 'amrap', minutes, weight, reps, exercises: [namn] }
           | { id, name, type: 'sets', warmup: [övning], exercises: [övning], restBetween }
    history = [{ pid, … }]  – varje resultat hör till ett pass via pid. */
-const COACH_DELAYS = [30, 45, 60, 90];
-
 const DEFAULT_CONFIG = {
   activeId: null,
   passes: [], // ny användare börjar utan pass – Starta blir "Lägg till pass"
   prep: 5,
   sound: 'on', // 'on' | 'always' | 'off'
-  coach: 'off', // PT-röst: 'on' | 'off'
-  coachDelay: 45, // sekunder stilla på en övning innan coachen pikar
-  coachVoice: '', // voiceURI för vald röst, '' = automatiskt en svensk röst
-  coachPitch: 0.55,
-  coachRate: 1.05,
   weekGoal: 1,
 };
 
@@ -74,13 +67,6 @@ const TEMPLATES = {
 /* ---------- Validering (vid laddning och import) ---------- */
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-
-// Decimaltal inom gränser, avrundat till hundradelar.
-function clampStep(v, min, max, fallback) {
-  const n = Number(v);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.round(Math.min(max, Math.max(min, n)) * 100) / 100;
-}
 
 function clampInt(v, min, max, fallback) {
   const n = typeof v === 'string' ? Number(v.replace(',', '.')) : Number(v);
@@ -165,11 +151,6 @@ function cleanConfig(raw) {
     passes,
     prep: clampInt(o.prep, 0, LIMITS.prep, 5),
     sound: ['on', 'always', 'off'].includes(o.sound) ? o.sound : 'on',
-    coach: o.coach === 'on' ? 'on' : 'off',
-    coachDelay: COACH_DELAYS.includes(o.coachDelay) ? o.coachDelay : 45,
-    coachVoice: typeof o.coachVoice === 'string' ? o.coachVoice.slice(0, 200) : '',
-    coachPitch: clampStep(o.coachPitch, 0.1, 2, 0.55),
-    coachRate: clampStep(o.coachRate, 0.5, 1.6, 1.05),
     weekGoal: clampInt(o.weekGoal, 1, 7, 1), // pass per vecka för streaken
   };
 }
@@ -348,124 +329,6 @@ function buildQueue(custom, prep) {
 }
 
 const estimateSeconds = (steps) => steps.reduce((sum, st) => sum + (st.mode === 'time' ? st.seconds : REPS_STEP_ESTIMATE_S), 0);
-
-/* ---------- PT-röst ----------
- * En påhittad, taskig coach som läses upp med telefonens inbyggda svenska röst
- * (talsyntes, inget hämtas från nätet). Pikar om du står still för länge på en
- * övning och peppar vid rekord, sista minuten och när passet är klart.
- */
-
-const COACH = {
-  start: [
-    'Nu kör vi. Jag håller koll på dig.',
-    'Dags att lida. Kör!',
-    'Inga ursäkter idag. Sätt igång.',
-    'Jag har sett din historik. Överraska mig.',
-  ],
-  nag: [
-    'Hallå? Vikten lyfter inte sig själv.',
-    'Står du och vilar? Det här är ingen spadag.',
-    'Klockan tickar. Det gör inte du.',
-    'Är du klar, eller har du somnat?',
-    'Jag har sett snabbare sniglar. Kör!',
-    'Min mormor hade varit klar för länge sen.',
-    'Du ser trött ut. Det är inte mitt problem.',
-    'Det är reps, inte en roman. Kör!',
-    'Vila är för dem som redan har vunnit.',
-    'Mjölksyra är bara svaghet som lämnar kroppen. Fortsätt!',
-  ],
-  nagAgain: [
-    'Okej. Jag väntar. Som vanligt.',
-    'Ska jag ringa en ambulans, eller kör du?',
-    'Jag börjar bli gammal här.',
-    'Soffan ringde. Den sa att du inte är välkommen förrän du är klar.',
-  ],
-  near: [
-    'En till så är rekordet ditt. Ge allt!',
-    'Rekordet är en övning bort. Släpp inte nu!',
-  ],
-  record: [
-    'Nytt rekord! Nu snackar vi. Sluta inte nu.',
-    'Rekordet är slaget. Jag är nästan imponerad.',
-    'Nytt rekord! Vem är du, och vad har du gjort med svagisen?',
-  ],
-  lastMinute: [
-    'En minut kvar! Töm tanken!',
-    'Sista minuten. Nu finns inga ursäkter.',
-    'Sextio sekunder. Det här är vad du tränar för.',
-  ],
-  done: [
-    'Klart. Inte illa, för att vara du.',
-    'Bra jobbat. Gå och duscha nu.',
-    'Där satt den. Samma tid i morgon?',
-  ],
-};
-
-let coachVoices = []; // röster som telefonen delar med webbappen
-let coachLast = '';
-const canSpeak = () => 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
-const coachOn = () => config.coach === 'on' && canSpeak();
-
-function loadCoachVoices() {
-  if (!canSpeak()) return;
-  coachVoices = window.speechSynthesis.getVoices();
-  // Inställningarna kan vara öppna när listan kommer (den laddas asynkront)
-  if (!$('view-global').hidden) renderCoachSettings();
-}
-
-// Vald röst, annars en svensk (helst manlig) röst.
-function coachVoice() {
-  const chosen = config.coachVoice && coachVoices.find((v) => v.voiceURI === config.coachVoice);
-  if (chosen) return chosen;
-  const sv = coachVoices.filter((v) => /^sv/i.test(v.lang));
-  return sv.find((v) => /oskar|male/i.test(v.name)) || sv.find((v) => v.localService) || sv[0] || null;
-}
-
-// interrupt: avbryt det som sägs nu. force: säg även om PT-rösten är av (Testa-knappen).
-function coachSay(kind, { interrupt = false, force = false } = {}) {
-  if (!(force ? canSpeak() : coachOn())) return;
-  const synth = window.speechSynthesis;
-  if (synth.speaking && !interrupt) return;
-  if (interrupt) synth.cancel();
-  const pool = COACH[kind].filter((t) => t !== coachLast);
-  const text = pool[Math.floor(Math.random() * pool.length)];
-  coachLast = text;
-  const u = new SpeechSynthesisUtterance(text);
-  const voice = coachVoice();
-  // En engelsk röst läser de svenska replikerna med brytning – det är meningen.
-  u.lang = voice ? voice.lang : 'sv-SE';
-  try { if (voice) u.voice = voice; } catch { /* ogiltig röst – använd språket */ }
-  u.pitch = config.coachPitch;
-  u.rate = config.coachRate;
-  synth.speak(u);
-}
-
-// iOS kräver att talsyntesen startas i ett tryck. Anropas när du trycker Starta.
-function unlockCoach() {
-  if (!coachOn()) return;
-  try {
-    const u = new SpeechSynthesisUtterance(' ');
-    u.volume = 0;
-    window.speechSynthesis.speak(u);
-  } catch { /* stöds ej */ }
-}
-
-function coachReset() {
-  if (!run) return;
-  run.idleFrom = now();
-  run.nags = 0;
-}
-
-// Körs varje tick: pika om du står still för länge på en övning du ska trycka dig vidare från.
-function coachTick() {
-  if (!run || !coachOn() || run.idleFrom == null || run.nags >= 3) return;
-  const tapStep = run.type === 'amrap' ? run.phase === 'work' : run.steps[run.i]?.mode === 'reps';
-  if (!tapStep) return;
-  if (now() - run.idleFrom >= config.coachDelay * 1000 * (run.nags + 1)) {
-    coachSay(run.nags ? 'nagAgain' : 'nag');
-    run.nags += 1;
-  }
-}
 
 /* ---------- Ljud ---------- */
 
@@ -978,7 +841,6 @@ let ticker = null;
 function beginRun(state) {
   setupAudio();
   keepAwake();
-  unlockCoach();
   run = state;
   show('run');
   clearInterval(ticker);
@@ -986,9 +848,7 @@ function beginRun(state) {
     if (!run) return;
     if (run.type === 'amrap') amrapTick();
     else customTick();
-    coachTick();
   }, 100);
-  if (state.type !== 'amrap') coachSay('start');
 }
 
 function showFigure(name) {
@@ -1000,7 +860,6 @@ function stopRun() {
   Figures.stop();
   clearInterval(ticker);
   ticker = null;
-  if (canSpeak()) window.speechSynthesis.cancel();
   allowSleep();
 }
 
@@ -1081,8 +940,6 @@ function amrapBeginWork() {
   run.endAt = now() + run.totalMs;
   run.lastBeep = null;
   run.lockUntil = now() + TAP_LOCK_MS;
-  coachReset();
-  coachSay('start');
   renderAmrap();
 }
 
@@ -1091,7 +948,6 @@ function amrapNext() {
   run.ex += 1;
   if (run.ex >= run.names.length) { run.ex = 0; run.round += 1; beep('round'); } else beep('tick');
   run.lockUntil = now() + TAP_LOCK_MS;
-  coachReset();
   renderAmrap();
   renderBanner(true);
 }
@@ -1100,7 +956,6 @@ function amrapBack() {
   if (run.phase !== 'work') return;
   if (run.ex > 0) run.ex -= 1;
   else if (run.round > 0) { run.round -= 1; run.ex = run.names.length - 1; }
-  coachReset();
   renderAmrap();
 }
 
@@ -1180,8 +1035,8 @@ function renderBanner(fromTap) {
   b.classList.remove('pulse');
   void b.offsetWidth; // starta om animationen
   b.classList.add('pulse');
-  if (left <= 0 && !run.pinged.beat) { run.pinged.beat = true; beep('record'); coachSay('record', { interrupt: true }); }
-  else if (left === 1 && !run.pinged.one) { run.pinged.one = true; beep('near'); coachSay('near', { interrupt: true }); }
+  if (left <= 0 && !run.pinged.beat) { run.pinged.beat = true; beep('record'); }
+  else if (left === 1 && !run.pinged.one) { run.pinged.one = true; beep('near'); }
   else if (left > 1 && !run.pinged.round) { run.pinged.round = true; beep('near'); }
 }
 
@@ -1204,7 +1059,7 @@ function renderAmrapClock() {
 function amrapTick() {
   const rem = run.endAt - now();
   const sec = Math.ceil(rem / 1000);
-  if (run.phase === 'work' && !run.warned && rem <= 60_000 && run.totalMs > 60_000) { run.warned = true; beep('warn'); coachSay('lastMinute', { interrupt: true }); }
+  if (run.phase === 'work' && !run.warned && rem <= 60_000 && run.totalMs > 60_000) { run.warned = true; beep('warn'); }
   if (sec <= 3 && sec >= 1 && sec !== run.lastBeep) { run.lastBeep = sec; beep('short'); }
   if (rem <= 0) {
     if (run.phase === 'prep') { beep('long'); amrapBeginWork(); } else finishAmrap();
@@ -1224,7 +1079,6 @@ function finishAmrap(early = false) {
   const prevBest = run.best;
   stopRun();
   run = null;
-  if (!early) coachSay('done');
   if (result && !early) saveResult(result);
   let badge = '';
   if (result) {
@@ -1258,7 +1112,6 @@ function enterStep(i) {
   run.paused = false;
   run.lastBeep = null;
   run.lockUntil = now() + TAP_LOCK_MS;
-  coachReset();
   if (st.mode === 'time') {
     run.remainingMs = st.seconds * 1000;
     run.endAt = now() + run.remainingMs;
@@ -1344,7 +1197,6 @@ function finishCustom(early = false) {
   const result = sets > 0 ? { kind: 'sets', pid: run.pid, d: new Date().toISOString(), dur, sets } : null;
   stopRun();
   run = null;
-  if (!early) coachSay('done');
   if (result && !early) saveResult(result);
   showDone({
     summary: result ? joinDot(`${Math.max(1, Math.round(dur / 60))} min`, `${sets} set`, early && 'avbrutet') : 'Inget hann göras – inget att spara.',
@@ -1871,80 +1723,6 @@ function renderGlobal() {
       segmented([['on', 'På'], ['always', 'Även ljudlöst'], ['off', 'Av']], () => config.sound, (v) => { config.sound = v; }),
     ),
   );
-  renderCoachSettings();
-}
-
-const LANG_NAMES = { sv: 'Svenska', en: 'Engelska', de: 'Tyska', fr: 'Franska', es: 'Spanska', it: 'Italienska', fi: 'Finska', nb: 'Norska', no: 'Norska', da: 'Danska', nl: 'Nederländska', pt: 'Portugisiska', ja: 'Japanska', zh: 'Kinesiska', ru: 'Ryska', pl: 'Polska' };
-
-function voiceSelect() {
-  const sel = el('select', { class: 'select' });
-  sel.append(el('option', { value: '', text: 'Automatisk (svensk röst)' }));
-  // Gruppera per språk: svenska först, sedan engelska, sedan resten i bokstavsordning.
-  const groups = new Map();
-  for (const v of coachVoices) {
-    const code = (v.lang || '').slice(0, 2).toLowerCase();
-    const name = LANG_NAMES[code] || v.lang || 'Övriga';
-    if (!groups.has(name)) groups.set(name, []);
-    groups.get(name).push(v);
-  }
-  const order = [...groups.keys()].sort((a, b) => {
-    const rank = (n) => (n === 'Svenska' ? 0 : n === 'Engelska' ? 1 : 2);
-    return rank(a) - rank(b) || a.localeCompare(b, 'sv');
-  });
-  for (const name of order) {
-    const og = el('optgroup', { label: name });
-    for (const v of groups.get(name).sort((a, b) => a.name.localeCompare(b.name, 'sv'))) {
-      og.append(el('option', { value: v.voiceURI, text: name === 'Svenska' ? v.name : `${v.name} (${v.lang})` }));
-    }
-    sel.append(og);
-  }
-  sel.value = coachVoices.some((v) => v.voiceURI === config.coachVoice) ? config.coachVoice : '';
-  sel.addEventListener('change', () => {
-    config.coachVoice = sel.value;
-    persist();
-    coachSay('nag', { interrupt: true, force: true }); // provlyssna direkt
-  });
-  return el('label', { class: 'field' }, el('span', { text: 'Röst' }), sel);
-}
-
-function rangeField(label, get, set, { min, max, step, fmt }) {
-  const out = el('span', { class: 'range-val', text: fmt(get()) });
-  const input = el('input', { type: 'range', min, max, step, value: get() });
-  input.addEventListener('input', () => { set(Number(input.value)); out.textContent = fmt(get()); });
-  input.addEventListener('change', () => { persist(); coachSay('nag', { interrupt: true, force: true }); });
-  return el('label', { class: 'field' }, el('span', { class: 'range-head' }, label, out), input);
-}
-
-function renderCoachSettings() {
-  const box = $('coach-settings');
-  if (!canSpeak()) {
-    box.replaceChildren(el('p', { class: 'muted small', text: 'Den här webbläsaren saknar talsyntes.' }));
-    return;
-  }
-  box.replaceChildren(
-    el('div', { class: 'field' },
-      el('span', { text: 'PT-röst' }),
-      segmented([['off', 'Av'], ['on', 'På']], () => config.coach, (v) => { config.coach = v; }),
-    ),
-    el('div', { class: 'field' },
-      el('span', { text: 'Pikar om du står still i' }),
-      segmented(COACH_DELAYS.map((n) => [n, `${n} s`]), () => config.coachDelay, (v) => { config.coachDelay = v; }),
-    ),
-    voiceSelect(),
-    rangeField('Tonläge', () => config.coachPitch, (v) => { config.coachPitch = v; }, { min: 0.1, max: 2, step: 0.05, fmt: (v) => (v < 0.8 ? 'mörk' : v > 1.3 ? 'ljus' : 'normal') }),
-    rangeField('Tempo', () => config.coachRate, (v) => { config.coachRate = v; }, { min: 0.5, max: 1.6, step: 0.05, fmt: (v) => (v < 0.85 ? 'långsam' : v > 1.25 ? 'snabb' : 'normal') }),
-    el('div', { class: 'row-btns' },
-      el('button', { type: 'button', class: 'pill-btn secondary', text: 'Testa rösten', onclick: () => coachSay('nag', { interrupt: true, force: true }) }),
-      el('button', { type: 'button', class: 'pill-btn secondary', text: 'Återställ', onclick: () => {
-        config.coachVoice = '';
-        config.coachPitch = DEFAULT_CONFIG.coachPitch;
-        config.coachRate = DEFAULT_CONFIG.coachRate;
-        persist();
-        renderCoachSettings();
-      } }),
-    ),
-    el('p', { class: 'muted small', text: 'En taskig coach som pikar när du står still på en övning och peppar när du jagar rekord. Rösterna är de som telefonen delar med appen. Testa en engelsk röst för brytning.' }),
-  );
 }
 
 // Set & reps: enkel lista över gjorda pass.
@@ -2117,11 +1895,6 @@ function init() {
     importData(e.target.files[0]);
     e.target.value = '';
   });
-
-  if (canSpeak()) {
-    loadCoachVoices();
-    window.speechSynthesis.addEventListener?.('voiceschanged', loadCoachVoices);
-  }
 
   renderHome();
   show('home');
