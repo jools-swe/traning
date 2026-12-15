@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-17i';
+const APP_VERSION = '2026-12-17j';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -1396,15 +1396,17 @@ function renderAmrapSettings() {
   );
 }
 
-// Övningslistan i inställningarna är bara en lista. Ändringar görs via kugghjulet.
+// Övningslistan i inställningarna är bara en lista. Ändringar görs via kugghjulet –
+// eller, när listan är tom, direkt med knappen som öppnar väljaren.
 function renderAmrapList() {
   const names = amrapNames();
+  $('edit-exercises').hidden = !names.length; // tom lista: knappen nedan räcker
   $('amrap-list').replaceChildren(...(names.length
     ? names.map((name, i) => el('div', { class: 'ex-row' },
         el('span', { class: 'name-num', text: String(i + 1) }),
         el('span', { class: 'ex-name', text: name }),
       ))
-    : [el('p', { class: 'empty', text: 'Inga övningar än – tryck på kugghjulet för att lägga till.' })]));
+    : [el('button', { type: 'button', class: 'add-btn', text: '+ Lägg till övningar', onclick: () => { openExerciseEditor(); $('ex-add').click(); } })]));
 }
 
 /* ---------- Redigera AMRAP-övningar (eget läge med Avbryt/Spara) ---------- */
@@ -1433,7 +1435,7 @@ function renderExDraft() {
       el('button', { type: 'button', class: 'mini-btn del', text: '✕', 'aria-label': 'Ta bort',
         onclick: () => { list.splice(i, 1); renderExDraft(); } }),
     );
-  }) : [el('p', { class: 'empty', text: 'Inga övningar. Lägg till minst en.' })]));
+  }) : []));
 }
 
 function closeExerciseEditor() {
@@ -1807,7 +1809,7 @@ function renderItem(listKey, it, index, list) {
 function renderList(listKey) {
   const list = activePass()[listKey];
   listEl(listKey).replaceChildren(
-    ...(list.length ? list.map((it, i) => renderItem(listKey, it, i, list)) : [el('p', { class: 'empty', text: 'Inget här än.' })]),
+    ...list.map((it, i) => renderItem(listKey, it, i, list)),
   );
 }
 

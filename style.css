@@ -397,6 +397,8 @@ button.rec-row:active, .dc-link:active { opacity: .6; }
 
 .card { display: grid; gap: 14px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .list { display: grid; gap: 8px; }
+/* Tom lista: bara knappen, utan kort runt */
+.card:has(> .add-btn:only-child) { padding: 0; background: none; border: 0; }
 .list > * { min-width: 0; }
 .empty { padding: 4px; font-size: 15px; color: var(--muted); }
 .version { margin-top: 32px; text-align: center; font-size: 13px; }
