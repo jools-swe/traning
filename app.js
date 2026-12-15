@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-17j';
+const APP_VERSION = '2026-12-17k';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -1668,8 +1668,7 @@ function setupSheets() {
   for (const b of document.querySelectorAll('[data-new-type]')) b.addEventListener('click', () => createPass(b.dataset.newType));
   for (const b of document.querySelectorAll('[data-template]')) b.addEventListener('click', () => createFromTemplate(b.dataset.template));
 
-  // Passets meny (kugghjulet i rubriken)
-  $('pass-menu').addEventListener('click', () => openSheet('sheet-pass'));
+  // Duplicera / Ta bort – knappar längst ner i passvyn
   $('duplicate-pass').addEventListener('click', duplicatePass);
   $('delete-pass').addEventListener('click', deletePass);
 }
