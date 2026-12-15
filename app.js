@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-16b';
+const APP_VERSION = '2026-12-16c';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -624,22 +624,43 @@ const PEP = {
     'Svettas nu, gnäll sen.',
     'Du är inte trött. Du är bekväm.',
     'Ryggen tackar dig om 20 år. Kanske.',
+    'Dina muskler är som tomten. Alla pratar om dem, ingen har sett dem.',
+    'Bygg muskler. Personligheten är det redan kört med.',
+    'Svett är bara fett som gråter.',
+    'Du blir inte starkare av att titta på appen.',
+    'Spänn magen. Jo, den finns där någonstans.',
+    'Din kondition ringde. Den var andfådd.',
+    'Kettlebellen är ingen dörrstopp.',
+    'Du har potential. Den sover, men den finns.',
+    'Fem minuter in kommer du hata mig. Kör.',
+    'Starka människor gnäller inte. Testa.',
+    'Du kallar det uppvärmning. Andra kallar det hela passet.',
+    'Det heter träning. Inte att scrolla i soffan.',
+    'Skynda, innan du kommer på att du är trött.',
   ],
   december: [
     'Nu har du ätit för mycket lussebullar. Dags att svettas!',
     'Julskinkan väntar. Förtjäna den.',
     'Pepparkakor räknas inte som träningskost.',
     'Tomten är fet. Var inte som tomten.',
+    'Glögg räknas inte som vätskeintag.',
+    'Rudolf drar en hel släde. Du orkar inte ens bära in disken.',
+    'Tomten tränar en natt om året. Du har ingen ursäkt.',
   ],
   doneToday: [
     'Bra kört idag. Du får äta en lussebulle. En.',
     'Redan tränat? Kolla på dig, nästan en atlet.',
     'Godkänt för idag. Gå och duscha, du luktar.',
+    'Ett pass idag. Låt det inte gå åt huvudet.',
+    'Snyggt. Nu får du vara lite självgod. Lite.',
+    'Klart för idag. Soffan har förlåtit dig.',
   ],
   longAgo: [
     'En vecka utan pass? Kettlebellen har börjat rosta.',
     'Välkommen tillbaka. Vi trodde du hade dött.',
     'Länge sen sist. Musklerna har redan gett upp på dig.',
+    'Hej främling. Kettlebellen har frågat efter dig.',
+    'Din streak har dött. Vi höll en fin ceremoni.',
   ],
 };
 

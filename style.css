@@ -304,7 +304,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .value small { font-size: .28em; font-weight: 600; letter-spacing: 0; color: var(--muted); margin-left: .15em; }
 .run.has-figure .value { font-size: clamp(72px, 22vw, 24vh); }
 .sub { min-height: 1.2em; font-size: clamp(22px, 6vw, 32px); font-weight: 400; color: var(--muted); }
-.hint { min-height: 1.2em; font-size: 15px; color: var(--muted); }
+
 
 .run[data-kind="rest"] .value,
 .run[data-kind="prep"] .value { color: var(--accent); }
@@ -319,6 +319,9 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .run.amrap-layout .figure { height: clamp(140px, 30vh, 260px); }
 
 .run-bottom { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; gap: 8px; }
+.run-mid { min-width: 0; display: grid; gap: 4px; text-align: center; }
+.hint { font-size: 15px; font-weight: 500; color: var(--text); }
+.hint:empty, .next:empty { display: none; }
 .next { text-align: center; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ghost-btn { height: 56px; border-radius: 50%; font-size: 30px; color: var(--muted); }
 .ghost-btn:active { background: var(--surface); }
