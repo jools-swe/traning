@@ -54,12 +54,15 @@
   </main>
 
   <!-- STATISTIK -->
-  <main id="view-stats" class="view settings stats" hidden>
+  <main id="view-stats" class="view settings stats modal-view" hidden>
+    <div class="grabber" aria-hidden="true"></div>
     <header class="settings-top">
       <h1>Statistik</h1>
       <button id="close-stats" class="pill-btn small">Klar</button>
     </header>
-    <section id="dash" class="dash" aria-label="Statistik"></section>
+    <div class="modal-body">
+      <section id="dash" class="dash" aria-label="Statistik"></section>
+    </div>
   </main>
 
   <!-- PASS -->
@@ -190,11 +193,13 @@
   </main>
 
   <!-- GLOBALA INSTÄLLNINGAR (kugghjulet på startskärmen) -->
-  <main id="view-global" class="view settings" hidden>
+  <main id="view-global" class="view settings modal-view" hidden>
+    <div class="grabber" aria-hidden="true"></div>
     <header class="settings-top">
       <h1>Inställningar</h1>
       <button id="close-global" class="pill-btn small">Klar</button>
     </header>
+    <div class="modal-body">
 
     <section class="group">
       <h2>Mål</h2>
@@ -216,6 +221,7 @@
     </section>
 
     <p id="app-version" class="version muted"></p>
+    </div>
   </main>
 
   <!-- REDIGERA AMRAP-ÖVNINGAR -->

@@ -517,6 +517,39 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 }
 .view-layer .settings-top { position: relative; }
 
+/* Blad som kort: Statistik och Inställningar (se openModal i app.js) */
+.view.modal-view {
+  position: fixed; left: 0; right: 0; z-index: 6;
+  top: calc(var(--safe-t) + 10px);
+  bottom: calc(-1 * var(--sheet-overhang));
+  min-height: 0; padding: 0;
+  display: flex; flex-direction: column;
+  background: var(--bg);
+  border-radius: 14px 14px 0 0;
+  box-shadow: 0 -1px 0 rgb(255 255 255 / 0.07), 0 -12px 40px rgb(0 0 0 / 0.5);
+  will-change: transform;
+}
+.modal-view .grabber {
+  flex: none; width: 36px; height: 5px; border-radius: 3px;
+  margin: 7px auto 0; background: var(--line-strong);
+}
+.modal-view .settings-top {
+  position: static; flex: none;
+  margin: 0; padding: 10px 20px 8px; background: none;
+}
+.modal-body {
+  flex: 1; min-height: 0;
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: 0 20px calc(var(--sheet-overhang) + var(--safe-b) + 40px);
+}
+html.modal-open, html.modal-open body { background: #000; }
+html.modal-open body::before { display: none; }
+.home.behind {
+  overflow: hidden; pointer-events: none; background: var(--bg);
+  transform-origin: 50% 0; will-change: transform;
+}
+.home.behind .start-bar { position: relative; }
+
 /* Ny användare: Starta blir "Lägg till pass" */
 .ico-plus { display: none; }
 .sm-arrow .ico-plus { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }

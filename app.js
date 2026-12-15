@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-16a';
+const APP_VERSION = '2026-12-16b';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -400,18 +400,149 @@ function allowSleep() {
 const views = ['home', 'run', 'done', 'settings', 'exercises', 'global', 'stats'];
 /*
  * Vybyten. Som i iOS:
- *   'up' / 'down' – helskärmsblad som glider upp och ner (Inställningar, Statistik)
  *   'push' / 'pop' – navigering in från höger och tillbaka (passredigering, övningar)
  * Utan anim (eller med reducerad rörelse) byts vyn direkt.
  */
 const NAV_EASE = 'cubic-bezier(.32,.72,0,1)';
+const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/*
+ * Blad som kort (Statistik, Inställningar), som ett iOS-sheet: stannar under statusfältet,
+ * startskärmen bakom krymper och tonas ner. Rörelsen drivs av en fjäder, och bladet
+ * kan dras ner med fingret – släpper man med fart eller långt nog stängs det.
+ */
+const modal = { el: null, y: 0, top: 0, h: 0, raf: 0, closing: false, onClose: null };
+
+function setModalY(y) {
+  modal.y = y;
+  const home = $('view-home');
+  const p = Math.max(0, Math.min(1, 1 - y / modal.h)); // 1 = helt öppet
+  modal.el.style.transform = Math.abs(y) > 0.5 ? `translate3d(0, ${y}px, 0)` : '';
+  const on = p > 0.001;
+  home.style.transform = on ? `translateY(${((modal.top - 10) * p).toFixed(2)}px) scale(${(1 - 0.075 * p).toFixed(4)})` : '';
+  home.style.borderRadius = on ? `${(14 * p).toFixed(1)}px` : '';
+  home.style.opacity = on ? String(1 - 0.45 * p) : '';
+}
+
+function springModal(target, v0, done) {
+  cancelAnimationFrame(modal.raf);
+  modal.raf = 0;
+  if (reduceMotion()) { setModalY(target); done?.(); return; }
+  const k = 520, c = 2 * Math.sqrt(k); // kritiskt dämpad: ingen studs, inget segt slut
+  let x = modal.y, v = v0, last = performance.now();
+  const step = (now) => {
+    let dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    while (dt > 0) {
+      const h = Math.min(dt, 1 / 240);
+      v += (-k * (x - target) - c * v) * h;
+      x += v * h;
+      dt -= h;
+    }
+    if (Math.abs(x - target) < 0.5 && Math.abs(v) < 20) { modal.raf = 0; setModalY(target); done?.(); return; }
+    setModalY(x);
+    modal.raf = requestAnimationFrame(step);
+  };
+  modal.raf = requestAnimationFrame(step);
+}
+
+function openModal(name, onClose) {
+  if (modal.el) return;
+  const el = $(`view-${name}`);
+  modal.el = el;
+  modal.onClose = onClose;
+  modal.closing = false;
+  el.querySelector('.modal-body').scrollTop = 0;
+  document.documentElement.classList.add('modal-open');
+  $('view-home').classList.add('behind');
+  el.hidden = false;
+  modal.top = el.getBoundingClientRect().top;
+  modal.h = window.innerHeight - modal.top + 40;
+  setModalY(modal.h);
+  springModal(0, 0);
+}
+
+function closeModal(v = 0) {
+  if (!modal.el || modal.closing) return;
+  modal.closing = true;
+  modal.onClose?.();
+  springModal(modal.h, v, () => {
+    const home = $('view-home');
+    modal.el.hidden = true;
+    modal.el.style.transform = '';
+    home.classList.remove('behind');
+    home.style.transform = home.style.borderRadius = home.style.opacity = '';
+    document.documentElement.classList.remove('modal-open');
+    modal.el = null;
+    modal.closing = false;
+  });
+}
+
+function setupModalDrag(el) {
+  const body = el.querySelector('.modal-body');
+  let d = null;
+  el.addEventListener('touchstart', (e) => {
+    d = null;
+    if (modal.el !== el || modal.closing || e.touches.length > 1) return;
+    const t = e.touches[0];
+    d = {
+      x0: t.clientX, y0: t.clientY, from: modal.y, samples: [],
+      // I innehållet går det bara att dra ner när det är scrollat högst upp.
+      can: !body.contains(e.target) || body.scrollTop <= 0,
+      decided: false, active: false,
+    };
+    if (modal.raf) { // fånga bladet mitt i rörelsen
+      cancelAnimationFrame(modal.raf);
+      modal.raf = 0;
+      d.decided = d.active = true;
+    }
+  }, { passive: true });
+  el.addEventListener('touchmove', (e) => {
+    if (!d) return;
+    const t = e.touches[0];
+    const dx = t.clientX - d.x0, dy = t.clientY - d.y0;
+    if (!d.decided) {
+      d.decided = true;
+      d.active = d.can && dy > 0 && Math.abs(dy) >= Math.abs(dx);
+    }
+    if (!d.active) return;
+    e.preventDefault();
+    let y = d.from + dy;
+    if (y < 0) y = -Math.sqrt(-y) * 2; // motstånd uppåt
+    setModalY(y);
+    const now = performance.now();
+    d.samples.push([now, y]);
+    if (d.samples.length > 8) d.samples.shift();
+  }, { passive: false });
+  const end = () => {
+    const g = d;
+    d = null;
+    if (!g || !g.active) return;
+    // Bara en kort beröring av ett blad i rörelse: låt det fortsätta öppnas.
+    if (!g.samples.length) { springModal(0, 0); return; }
+    // Farten precis före släppet. Har fingret stått still en stund blir den noll.
+    let v = 0;
+    const s = g.samples;
+    const [t1, y1] = s[s.length - 1];
+    if (performance.now() - t1 < 120 && s.length >= 2) {
+      let i = s.length - 2;
+      while (i > 0 && t1 - s[i][0] < 50) i--;
+      const [t0, y0] = s[i];
+      if (t1 > t0) v = ((y1 - y0) / (t1 - t0)) * 1000;
+    }
+    if (modal.y > modal.h * 0.33 || v > 500) closeModal(Math.max(v, 0));
+    else springModal(0, v);
+  };
+  el.addEventListener('touchend', end);
+  el.addEventListener('touchcancel', end);
+}
 let navCleanup = null;
 
 function show(name, anim) {
   if (navCleanup) navCleanup();
   const to = $(`view-${name}`);
   const from = views.map((v) => $(`view-${v}`)).find((el) => !el.hidden && el !== to);
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = reduceMotion();
   const hideOthers = () => { for (const v of views) $(`view-${v}`).hidden = v !== name; };
   if (!anim || !from || reduce || !to.animate) {
     hideOthers();
@@ -419,8 +550,8 @@ function show(name, anim) {
     return;
   }
 
-  const forward = anim === 'up' || anim === 'push';
-  const vertical = anim === 'up' || anim === 'down';
+  const forward = anim === 'push';
+  const vertical = false;
   const mover = forward ? to : from; // vyn som glider, ligger överst under animationen
   const under = forward ? from : to;
   const off = vertical ? 'translateY(100%)' : 'translateX(100%)';
@@ -1685,9 +1816,9 @@ function init() {
   $('app-version').textContent = `Version ${APP_VERSION}`;
   Figures.mount($('run-figure'));
   $('start').addEventListener('click', startWorkout);
-  $('open-settings').addEventListener('click', () => { renderGlobal(); show('global', 'up'); });
-  $('open-stats').addEventListener('click', () => { renderDash(); show('stats', 'up'); });
-  $('close-stats').addEventListener('click', () => { renderHome(); show('home', 'down'); });
+  $('open-settings').addEventListener('click', () => { renderGlobal(); openModal('global', () => { saveConfig(); renderHome(); }); });
+  $('open-stats').addEventListener('click', () => { renderDash(); openModal('stats', renderHome); });
+  $('close-stats').addEventListener('click', () => closeModal());
   const newPep = () => {
     const prev = pepText;
     for (let i = 0; i < 5 && pepText === prev; i++) pepText = pickPep();
@@ -1695,7 +1826,8 @@ function init() {
   };
   $('home-pep').addEventListener('click', newPep);
   $('home-pep').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); newPep(); } });
-  $('close-global').addEventListener('click', () => { saveConfig(); renderHome(); show('home', 'down'); });
+  $('close-global').addEventListener('click', () => closeModal());
+  for (const el of document.querySelectorAll('.modal-view')) setupModalDrag(el);
   $('close-settings').addEventListener('click', () => { saveConfig(); renderHome(); show('home', 'pop'); });
   $('done-close').addEventListener('click', () => { pepText = null; renderHome(); show('home'); });
   $('done-save').addEventListener('click', () => {
