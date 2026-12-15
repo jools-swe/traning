@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-15z';
+const APP_VERSION = '2026-12-16a';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -430,6 +430,10 @@ function show(name, anim) {
   mover.classList.add('view-layer');
   to.hidden = false;
   if (!forward) { mover.scrollTop = y; window.scrollTo(0, 0); }
+  // iOS placerar sticky-element fel i en vy som flyttas med transform. Under animationen
+  // är rubriken ett vanligt element, förskjutet så att den ligger kvar överst.
+  const head = mover.querySelector('.settings-top');
+  if (head) head.style.transform = mover.scrollTop ? `translateY(${mover.scrollTop}px)` : '';
 
   const opts = { duration: forward ? 420 : 340, easing: NAV_EASE };
   const anims = [mover.animate(
@@ -447,6 +451,7 @@ function show(name, anim) {
     navCleanup = null;
     for (const a of anims) a.cancel();
     mover.classList.remove('view-layer');
+    if (head) head.style.transform = '';
     mover.scrollTop = 0;
     hideOthers();
     if (forward) window.scrollTo(0, 0);
