@@ -506,6 +506,15 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
   .sheet, .sheet-backdrop { transition: none; }
 }
 
+/* Vy som glider in/ut ovanpå en annan (se show() i app.js) */
+.view-layer {
+  position: fixed; inset: 0; z-index: 6;
+  overflow-y: auto; overscroll-behavior: contain;
+  background: var(--bg);
+  box-shadow: 0 0 60px rgb(0 0 0 / 0.6);
+  will-change: transform;
+}
+
 /* Ny användare: Starta blir "Lägg till pass" */
 .ico-plus { display: none; }
 .sm-arrow .ico-plus { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }

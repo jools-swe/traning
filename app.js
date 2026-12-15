@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-15y';
+const APP_VERSION = '2026-12-15z';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -398,9 +398,61 @@ function allowSleep() {
 /* ---------- Vyer ---------- */
 
 const views = ['home', 'run', 'done', 'settings', 'exercises', 'global', 'stats'];
-function show(name) {
-  for (const v of views) $(`view-${v}`).hidden = v !== name;
-  window.scrollTo(0, 0);
+/*
+ * Vybyten. Som i iOS:
+ *   'up' / 'down' – helskärmsblad som glider upp och ner (Inställningar, Statistik)
+ *   'push' / 'pop' – navigering in från höger och tillbaka (passredigering, övningar)
+ * Utan anim (eller med reducerad rörelse) byts vyn direkt.
+ */
+const NAV_EASE = 'cubic-bezier(.32,.72,0,1)';
+let navCleanup = null;
+
+function show(name, anim) {
+  if (navCleanup) navCleanup();
+  const to = $(`view-${name}`);
+  const from = views.map((v) => $(`view-${v}`)).find((el) => !el.hidden && el !== to);
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hideOthers = () => { for (const v of views) $(`view-${v}`).hidden = v !== name; };
+  if (!anim || !from || reduce || !to.animate) {
+    hideOthers();
+    window.scrollTo(0, 0);
+    return;
+  }
+
+  const forward = anim === 'up' || anim === 'push';
+  const vertical = anim === 'up' || anim === 'down';
+  const mover = forward ? to : from; // vyn som glider, ligger överst under animationen
+  const under = forward ? from : to;
+  const off = vertical ? 'translateY(100%)' : 'translateX(100%)';
+
+  // Den glidande vyn lyfts ur flödet och scrollar själv, den undre står kvar.
+  const y = window.scrollY;
+  mover.classList.add('view-layer');
+  to.hidden = false;
+  if (!forward) { mover.scrollTop = y; window.scrollTo(0, 0); }
+
+  const opts = { duration: forward ? 420 : 340, easing: NAV_EASE };
+  const anims = [mover.animate(
+    forward ? [{ transform: off }, { transform: 'none' }] : [{ transform: 'none' }, { transform: off }], opts)];
+  // Lätt parallax och nedtoning av vyn under
+  const back = vertical
+    ? [{ opacity: 1 }, { opacity: 0.55 }]
+    : [{ transform: 'none', opacity: 1 }, { transform: 'translateX(-22%)', opacity: 0.7 }];
+  anims.push(under.animate(forward ? back : [...back].reverse(), opts));
+
+  let done = false;
+  const cleanup = () => {
+    if (done) return;
+    done = true;
+    navCleanup = null;
+    for (const a of anims) a.cancel();
+    mover.classList.remove('view-layer');
+    mover.scrollTop = 0;
+    hideOthers();
+    if (forward) window.scrollTo(0, 0);
+  };
+  navCleanup = cleanup;
+  anims[0].onfinish = cleanup;
 }
 
 function passSummary(p) {
@@ -1120,7 +1172,7 @@ function openExerciseEditor() {
   exDraft = amrapNames();
   settingsScrollY = window.scrollY;
   renderExDraft();
-  show('exercises');
+  show('exercises', 'push');
 }
 
 function renderExDraft(focusLast = false) {
@@ -1143,7 +1195,7 @@ function renderExDraft(focusLast = false) {
 function closeExerciseEditor() {
   exDraft = null;
   renderSettings();
-  show('settings');
+  show('settings', 'pop');
   window.scrollTo(0, settingsScrollY);
 }
 
@@ -1349,7 +1401,7 @@ function renderPassList() {
 
 function openPassSettings({ focusName = false } = {}) {
   renderSettings();
-  show('settings');
+  show('settings', 'push');
   if (focusName) $('pass-name-field').querySelector('input')?.select();
 }
 
@@ -1401,7 +1453,7 @@ function deletePass() {
   saveHistory();
   closeSheet();
   renderHome();
-  show('home');
+  show('home', 'pop');
 }
 
 /* ---------- Inställningar: Eget pass ---------- */
@@ -1628,9 +1680,9 @@ function init() {
   $('app-version').textContent = `Version ${APP_VERSION}`;
   Figures.mount($('run-figure'));
   $('start').addEventListener('click', startWorkout);
-  $('open-settings').addEventListener('click', () => { renderGlobal(); show('global'); });
-  $('open-stats').addEventListener('click', () => { renderDash(); show('stats'); });
-  $('close-stats').addEventListener('click', () => { renderHome(); show('home'); });
+  $('open-settings').addEventListener('click', () => { renderGlobal(); show('global', 'up'); });
+  $('open-stats').addEventListener('click', () => { renderDash(); show('stats', 'up'); });
+  $('close-stats').addEventListener('click', () => { renderHome(); show('home', 'down'); });
   const newPep = () => {
     const prev = pepText;
     for (let i = 0; i < 5 && pepText === prev; i++) pepText = pickPep();
@@ -1638,8 +1690,8 @@ function init() {
   };
   $('home-pep').addEventListener('click', newPep);
   $('home-pep').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); newPep(); } });
-  $('close-global').addEventListener('click', () => { saveConfig(); renderHome(); show('home'); });
-  $('close-settings').addEventListener('click', () => { saveConfig(); renderHome(); show('home'); });
+  $('close-global').addEventListener('click', () => { saveConfig(); renderHome(); show('home', 'down'); });
+  $('close-settings').addEventListener('click', () => { saveConfig(); renderHome(); show('home', 'pop'); });
   $('done-close').addEventListener('click', () => { pepText = null; renderHome(); show('home'); });
   $('done-save').addEventListener('click', () => {
     if (pendingResult) saveResult(pendingResult);
