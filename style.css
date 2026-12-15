@@ -479,3 +479,13 @@ body::before {
 .start-pick svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .start-main:active, .start-pick:active { filter: brightness(.9); }
 .start-main:disabled { background: var(--surface-2); color: var(--muted); box-shadow: none; }
+
+/* Sheets ska alltid gå ända ner till skärmkanten, även när iOS räknar
+   viewporten kortare än skärmen (hemskärmsappar på iOS 26). Panelen förlängs
+   därför en bit nedanför skärmen och fyller ut med padding. */
+:root { --sheet-overhang: 160px; }
+.sheet-wrap { inset: 0 0 calc(-1 * var(--sheet-overhang)) 0; }
+.sheet {
+  padding-bottom: calc(var(--safe-b) + 16px + var(--sheet-overhang));
+  max-height: calc(100dvh - var(--top) - 12px + var(--sheet-overhang));
+}
