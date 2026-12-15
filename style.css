@@ -130,7 +130,9 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 
 .home {
   display: grid; grid-template-rows: auto 1fr auto;
-  position: relative; overflow: clip; padding-bottom: 0;
+  /* Låst mot skärmens kanter: startskärmen ska aldrig kunna scrolla. iOS 26 räknar
+     ibland om viewportens höjd när appen öppnas, och då studsade sidan upp och ner. */
+  position: fixed; inset: 0; min-height: 0; overflow: clip; padding-bottom: 0;
 }
 .home > * { position: relative; z-index: 1; }
 
@@ -204,7 +206,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 
 /* Starta: en orange knapp, delad med en linje – Starta | välj pass */
 .start-bar {
-  position: sticky; bottom: 0; z-index: 3;
+  position: relative; z-index: 3;
   display: grid; grid-template-columns: 1fr 68px;
   margin: 0 -4px; padding: 18px 4px calc(var(--safe-b) + 14px);
 }
@@ -567,7 +569,6 @@ html.modal-open body::before { display: none; }
   overflow: hidden; pointer-events: none; background: var(--bg);
   transform-origin: 50% 0; will-change: transform;
 }
-.home.behind .start-bar { position: relative; }
 
 
 
