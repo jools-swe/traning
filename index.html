@@ -15,6 +15,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
   <script src="figures.js" defer></script>
+  <script src="library.js" defer></script>
   <script src="app.js" defer></script>
   <title>KÖTTA</title>
 </head>
@@ -57,11 +58,32 @@
   <main id="view-stats" class="view settings stats modal-view" hidden>
     <div class="grabber" aria-hidden="true"></div>
     <header class="settings-top">
-      <h1>Statistik</h1>
+      <div class="title-wrap">
+        <button id="stats-back" type="button" class="icon-btn back-btn" aria-label="Tillbaka till statistik" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <h1 id="stats-title">Statistik</h1>
+      </div>
       <button id="close-stats" class="pill-btn small">Klar</button>
     </header>
     <div class="modal-body">
       <section id="dash" class="dash" aria-label="Statistik"></section>
+      <section id="pass-insight" class="pass-insight" hidden>
+        <p id="pi-sub" class="dash-date"></p>
+        <section id="pi-records-group" class="group">
+          <h2>Rekord</h2>
+          <div id="pi-records" class="card records"></div>
+        </section>
+        <section class="group">
+          <div class="group-h">
+            <h2>Alla pass</h2>
+            <button type="button" class="icon-btn mini-gear" data-history-menu aria-label="Fler val för historiken" aria-haspopup="dialog">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+            </button>
+          </div>
+          <div id="pi-history" class="card"></div>
+        </section>
+      </section>
     </div>
   </main>
 
@@ -81,6 +103,7 @@
     <section id="run-stage" class="stage">
       <p id="run-banner" class="banner" hidden aria-live="polite"></p>
       <svg id="run-figure" class="figure" hidden aria-hidden="true" focusable="false"></svg>
+      <div id="run-glow" class="run-glow" hidden aria-hidden="true"><span class="rg-haze"></span><span class="rg-iris"></span><span class="rg-core"></span></div>
       <p id="run-label" class="label"></p>
       <h1 id="run-title" class="title"></h1>
       <p id="run-value" class="value"></p>
@@ -144,21 +167,6 @@
         </div>
         <div id="amrap-list" class="card ex-list"></div>
       </section>
-
-      <section class="group">
-        <h2>Rekord</h2>
-        <div id="amrap-records" class="card records"></div>
-      </section>
-
-      <section class="group">
-        <div class="group-h">
-          <h2>Alla pass</h2>
-          <button type="button" class="icon-btn mini-gear" data-history-menu aria-label="Fler val för historiken" aria-haspopup="dialog">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
-          </button>
-        </div>
-        <div id="amrap-history" class="card"></div>
-      </section>
     </div>
 
     <!-- Typ: Set & reps -->
@@ -181,15 +189,6 @@
         <div id="custom-general" class="card"></div>
       </section>
 
-      <section class="group">
-        <div class="group-h">
-          <h2>Gjorda pass</h2>
-          <button type="button" class="icon-btn mini-gear" data-history-menu aria-label="Fler val för historiken" aria-haspopup="dialog">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
-          </button>
-        </div>
-        <div id="sets-history" class="card"></div>
-      </section>
     </div>
 
   </main>
@@ -234,7 +233,7 @@
       <h1>Övningar</h1>
       <button id="ex-save" type="button" class="pill-btn small">Spara</button>
     </header>
-    <p class="muted small ex-hint">Byt namn, flytta och ta bort. Ändrar du vilka övningar som ingår börjar en ny rekordserie.</p>
+    <p class="muted small ex-hint">Tryck på en övning för att byta den. Ändrar du vilka övningar som ingår börjar en ny rekordserie.</p>
     <div id="ex-edit-list" class="list"></div>
     <button id="ex-add" type="button" class="add-btn">+ Lägg till övning</button>
   </main>
@@ -248,6 +247,21 @@
       <div class="sheet-actions">
         <button id="clear-history" type="button" class="sheet-btn danger">Rensa resultat för det här passet</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Sheet: välj övning ur biblioteket -->
+  <div id="sheet-picker" class="sheet-wrap picker" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="picker-head">
+        <h2 id="picker-title" class="sheet-title">Välj övning</h2>
+        <button id="picker-done" type="button" class="pill-btn small" hidden>Klar</button>
+      </div>
+      <input id="picker-search" class="picker-search" type="search" placeholder="Sök eller skriv en egen övning" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" maxlength="40" aria-label="Sök övning">
+      <div id="picker-filters" class="picker-filters" role="group" aria-label="Filtrera på utrustning"></div>
+      <div id="picker-list" class="picker-list"></div>
     </div>
   </div>
 

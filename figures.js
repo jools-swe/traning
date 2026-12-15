@@ -2,67 +2,245 @@
 
 /* =========================================================
    Streckgubbar i SVG – sidovy, ansiktet åt höger.
-   Varje övning = två ställningar (A och B). Figuren glider A → B → A.
+   Varje rörelse = två ställningar (A och B). Figuren glider A → B → A.
    En ställning beskrivs av:
-     P  = höft [x, y]           F  = fot [x, y] (står still)
-     t  = bålens vinkel från lodrätt i grader (+ = lutar framåt)
+     P   = höft [x, y]          F  = fot [x, y]
+     t   = bålens vinkel från lodrätt i grader (+ = lutar framåt, ±90 = liggande)
      arm = [överarm, underarm] i grader (0 = rakt ned, 90 = framåt, 180 = upp, -90 = bakåt)
-     wr  = alternativt: handens position relativt axeln [dx, dy] (för låsta händer, t.ex. armhävningar)
-   Knän och armbågar räknas ut automatiskt (två-leds-IK),
-   så fötterna står kvar och armarna behåller sin längd.
+     wr  = alternativt: handens position relativt axeln [dx, dy] (låsta händer)
+     F2 / arm2 = valfritt andra ben/arm, ritas bakom och lite svagare
+   Rörelsen kan också ha:
+     gear  = 'kb' | 'bar' (skivstång sedd från änden) | 'db' (hantel) | 'none'
+     kb    = 'arm' (vikten i underarmens riktning) | 'down' (hänger rakt ned)
+     kd/kd2 = knäets böjriktning (-1 eller 1), ad = armbågens (för wr)
+     props = fasta linjer [x1, y1, x2, y2] (räcke, bänk, låda …)
+   Knän och armbågar räknas ut automatiskt (två-leds-IK).
+   Redskapet väljs efter övningens namn (kettlebell, skivstång, hantel, kroppsvikt).
    ========================================================= */
 
 const Figures = (() => {
-  const L = { torso: 55, neck: 15, head: 9, thigh: 42, shin: 42, upper: 30, fore: 28, bell: 9 };
+  const L = { torso: 55, neck: 15, head: 9, thigh: 42, shin: 42, upper: 30, fore: 28, bell: 9, plate: 15, db: 7 };
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
+  // Återkommande ställningar
+  const STAND = { P: [98, 98], F: [100, 180], t: 0, arm: [0, 0] };
+  const HINGE = { P: [76, 110], F: [108, 180], t: 68, arm: [0, 0] };
+  const RACK = { P: [98, 98], F: [100, 180], t: 0, arm: [22, 160] };
+  const OVERHEAD = { P: [98, 98], F: [100, 180], t: 0, arm: [176, 178] };
+  const PLANK = { P: [116, 145], F: [40, 180], t: 65, wr: [0, 58] };      // händer i golvet
+  const BENCH = [[44, 146, 150, 146], [56, 146, 56, 186], [138, 146, 138, 186]];
+  const BOX = [[118, 140, 178, 140], [118, 140, 118, 186], [178, 140, 178, 186]];
+  const with_ = (base, extra) => ({ ...base, ...extra });
+  // Framifrån: båda armar och ben lika tydliga, knäna böjs utåt, inga tår
+  const FRONT = { front: true, toe: false, kd: -1, kd2: 1 };
+  const STANCE = { P: [105, 98], F: [114, 180], F2: [96, 180], t: 0 };
+
   const DEFS = {
-    row: {
-      period: 2400, kb: 'arm',
+    // --- Kettlebell och stående ---
+    row: { period: 2400, kb: 'arm',
       A: { P: [78, 112], F: [112, 180], t: 72, arm: [2, 0] },
-      B: { P: [78, 112], F: [112, 180], t: 72, arm: [-125, -5] },
-    },
-    squat: {
-      period: 2800, kb: 'down',
+      B: { P: [78, 112], F: [112, 180], t: 72, arm: [-125, -5] } },
+    squat: { period: 2800, kb: 'down',
       A: { P: [98, 98], F: [106, 180], t: 4, arm: [25, 160] },
-      B: { P: [72, 146], F: [106, 180], t: 30, arm: [45, 175] },
-    },
-    pushup: {
-      period: 2400, kb: 'down', toe: false,
+      B: { P: [72, 146], F: [106, 180], t: 30, arm: [45, 175] } },
+    backsquat: { period: 3000, gear: 'bar',
+      A: { P: [98, 98], F: [106, 180], t: 6, arm: [-70, 120] },
+      B: { P: [70, 146], F: [106, 180], t: 38, arm: [-60, 140] } },
+    airsquat: { period: 2600, gear: 'none',
+      A: { P: [98, 98], F: [106, 180], t: 4, arm: [10, 10] },
+      B: { P: [72, 146], F: [106, 180], t: 30, arm: [92, 92] } },
+    jumpsquat: { period: 1500, gear: 'none',
+      A: { P: [74, 144], F: [106, 180], t: 30, arm: [-40, -30] },
+      B: { P: [100, 80], F: [104, 166], t: 0, arm: [170, 172] } },
+    wallsit: { period: 3200, gear: 'none', props: [[66, 20, 66, 186]],
+      A: { P: [82, 138], F: [124, 180], t: -10, arm: [90, 90] },
+      B: { P: [82, 140], F: [124, 180], t: -8, arm: [92, 92] } },
+    pushup: { period: 2400, kb: 'down', toe: false,
       A: { P: [110.4, 134.3], F: [40, 180], t: 57, wr: [-4.6, 55.7] },
-      B: { P: [120.4, 155.8], F: [40, 180], t: 73, wr: [-21, 20] },
-    },
-    curl: {
-      period: 2400, kb: 'arm',
+      B: { P: [120.4, 155.8], F: [40, 180], t: 73, wr: [-21, 20] } },
+    floorpush: { period: 2400, gear: 'none', toe: false,
+      A: PLANK,
+      B: { P: [122, 162], F: [40, 180], t: 77, wr: [-10, 30] } },
+    renegade: { period: 2400, kb: 'down', toe: false,
+      A: { P: [110.4, 134.3], F: [40, 180], t: 57, wr: [-4.6, 55.7] },
+      B: { P: [110.4, 134.3], F: [40, 180], t: 57, wr: [-28, 26] } },
+    curl: { period: 2400, kb: 'arm',
       A: { P: [98, 98], F: [100, 180], t: 0, arm: [8, 10] },
-      B: { P: [98, 98], F: [100, 180], t: 0, arm: [8, 150] },
-    },
-    swing: {
-      period: 1700, kb: 'arm',
+      B: { P: [98, 98], F: [100, 180], t: 0, arm: [8, 150] } },
+    swing: { period: 1700, kb: 'arm',
       A: { P: [76, 108], F: [108, 180], t: 62, arm: [-18, -22] },
-      B: { P: [96, 98], F: [108, 180], t: -4, arm: [88, 90] },
-    },
-    thruster: {
-      period: 2600, kb: 'arm',
+      B: { P: [96, 98], F: [108, 180], t: -4, arm: [88, 90] } },
+    thruster: { period: 2600, kb: 'arm',
       A: { P: [72, 146], F: [106, 180], t: 28, arm: [55, 165] },
-      B: { P: [98, 98], F: [106, 180], t: 2, arm: [176, 178] },
-    },
+      B: { P: [98, 98], F: [106, 180], t: 2, arm: [176, 178] } },
+    deadlift: { period: 2800, kb: 'down',
+      A: HINGE,
+      B: STAND },
+    clean: { period: 2000, kb: 'down',
+      A: HINGE,
+      B: RACK },
+    press: { period: 2600, kb: 'arm',
+      A: RACK,
+      B: OVERHEAD },
+    snatch: { period: 2000, kb: 'arm',
+      A: with_(HINGE, { arm: [-10, -10] }),
+      B: OVERHEAD },
+    highpull: { period: 2000, kb: 'down',
+      A: HINGE,
+      B: { P: [98, 98], F: [100, 180], t: 0, arm: [-95, 80] } },
+    lateral: { period: 2400, kb: 'down', ...FRONT, both: true,
+      A: { ...STANCE, arm: [12, 10], arm2: [-12, -10] },
+      B: { ...STANCE, arm: [86, 88], arm2: [-86, -88] } },
+    triceps: { period: 2400, kb: 'arm',
+      A: { P: [98, 98], F: [100, 180], t: 0, arm: [168, 176] },
+      B: { P: [98, 98], F: [100, 180], t: 0, arm: [160, 330] } },
+    halo: { period: 2800, kb: 'down', ...FRONT,
+      A: { ...STANCE, wr: [26, -34], wr2: [26, -34] },
+      B: { ...STANCE, wr: [-26, -34], wr2: [-26, -34] } },
+    windmill: { period: 3400, kb: 'arm', ...FRONT,
+      A: { P: [105, 98], F: [134, 180], F2: [76, 180], t: 0, arm: [178, 180], arm2: [-14, -10] },
+      B: { P: [116, 104], F: [134, 180], F2: [76, 180], t: -46, arm: [178, 180], arm2: [-40, -40] } },
+    getup: { period: 3600, kb: 'arm', toe: false,
+      A: { P: [104, 172], F: [176, 176], t: -86, arm: [180, 180] },
+      B: { P: [104, 172], F: [176, 176], t: -22, arm: [180, 180] } },
+    carry: { period: 1100, kb: 'down',
+      A: { P: [98, 98], F: [116, 180], t: 0, arm: [2, 2], F2: [80, 180], arm2: [-2, -2] },
+      B: { P: [98, 98], F: [80, 180], t: 0, arm: [-2, -2], F2: [116, 180], arm2: [2, 2] } },
+
+    // --- Skivstång liggande ---
+    bench: { period: 2600, gear: 'bar', kd: 1, props: BENCH,
+      A: { P: [70, 138], F: [34, 180], t: 90, arm: [180, 180] },
+      B: { P: [70, 138], F: [34, 180], t: 90, arm: [22, 178] } },
+    hipthrust: { period: 2400, gear: 'none', toe: false, ad: -1, props: [[6, 150, 50, 150], [26, 150, 26, 186]],
+      A: { P: [95, 172], F: [146, 180], t: -60, wr: [47, 24] },
+      B: { P: [103, 146], F: [146, 180], t: -90, wr: [54, -2] } },
+
+    // --- Ben ---
+    lunge: { period: 2600, kb: 'down', gear: 'none',
+      A: { P: [96, 98], F: [136, 180], t: 2, arm: [2, 2], F2: [56, 180] },
+      B: { P: [96, 134], F: [136, 180], t: 4, arm: [2, 2], F2: [56, 180] } },
+    bulgarian: { period: 2600, kb: 'down', props: [[6, 152, 50, 152], [14, 152, 14, 186], [42, 152, 42, 186]],
+      A: { P: [104, 100], F: [140, 180], t: 6, arm: [2, 2], F2: [36, 150] },
+      B: { P: [98, 134], F: [140, 180], t: 10, arm: [2, 2], F2: [36, 150] } },
+    stepup: { period: 2600, gear: 'none', props: BOX,
+      A: { P: [100, 106], F: [132, 140], t: 8, arm: [30, 40], F2: [78, 180], arm2: [-30, -20] },
+      B: { P: [140, 60], F: [140, 140], t: 2, arm: [-10, 0], F2: [130, 116], arm2: [10, 10] } },
+    boxjump: { period: 1800, gear: 'none', props: BOX,
+      A: { P: [62, 142], F: [82, 180], t: 34, arm: [-50, -40] },
+      B: { P: [146, 92], F: [150, 140], t: 0, arm: [70, 80] } },
+
+    // --- Kroppsvikt på golvet ---
+    plank: { period: 3000, gear: 'none', toe: false,
+      A: PLANK,
+      B: with_(PLANK, { P: [116, 142] }) },
+    burpee: { period: 2000, gear: 'none',
+      A: { P: [98, 94], F: [100, 176], t: 0, wr: [-2, -58] },
+      B: PLANK },
+    mountain: { period: 900, gear: 'none', toe: false,
+      A: with_(PLANK, { F: [40, 180], F2: [118, 172] }),
+      B: with_(PLANK, { F: [118, 172], F2: [40, 180] }) },
+    situp: { period: 2600, gear: 'none', toe: false,
+      A: { P: [112, 174], F: [168, 178], t: -86, arm: [-150, 20] },
+      B: { P: [112, 174], F: [168, 178], t: -18, arm: [40, 160] } },
+    crunch: { period: 2000, gear: 'none', toe: false,
+      A: { P: [112, 174], F: [168, 178], t: -88, arm: [-160, 30] },
+      B: { P: [112, 174], F: [168, 178], t: -58, arm: [-120, 40] } },
+    legraise: { period: 2800, gear: 'none', toe: false,
+      A: { P: [100, 176], F: [186, 176], t: -90, arm: [100, 100] },
+      B: { P: [100, 176], F: [118, 94], t: -90, arm: [100, 100] } },
+    twist: { period: 1600, kb: 'arm', toe: false,
+      A: { P: [96, 174], F: [158, 146], t: -32, arm: [60, 130] },
+      B: { P: [96, 174], F: [158, 146], t: -32, arm: [140, 60] } },
+    hollow: { period: 2800, gear: 'none', toe: false,
+      A: { P: [100, 172], F: [182, 148], t: -74, arm: [-58, -58] },
+      B: { P: [100, 174], F: [182, 156], t: -80, arm: [-68, -68] } },
+
+    // --- Hängande och stöd ---
+    pullup: { period: 2600, gear: 'none', ...FRONT, kd: 0, kd2: 0, ad: 1, ad2: -1, props: [[50, -36, 160, -36]],
+      A: { P: [105, 69], F: [109, 146], F2: [101, 146], t: 0, wr: [32, -48], wr2: [-32, -48] },
+      B: { P: [105, 33], F: [109, 110], F2: [101, 110], t: 0, wr: [32, -12], wr2: [-32, -12] } },
+    dip: { period: 2400, gear: 'none', ...FRONT, kd: 0, kd2: 0, ad: -1, ad2: 1, props: [[62, 86, 92, 86], [118, 86, 148, 86], [77, 86, 77, 186], [133, 86, 133, 186]],
+      A: { P: [105, 87], F: [109, 150], F2: [101, 150], t: 0, wr: [28, 54], wr2: [-28, 54] },
+      B: { P: [105, 113], F: [109, 176], F2: [101, 176], t: 0, wr: [28, 28], wr2: [-28, 28] } },
+
+    // --- Kondition ---
+    rope: { period: 600, gear: 'none', ...FRONT, rope: true,
+      A: { P: [105, 98], F: [111, 180], F2: [99, 180], t: 0, arm: [24, 40], arm2: [-24, -40] },
+      B: { P: [105, 88], F: [111, 170], F2: [99, 170], t: 0, arm: [28, 48], arm2: [-28, -48] } },
+    jack: { period: 900, gear: 'none', ...FRONT,
+      A: { P: [105, 98], F: [112, 180], F2: [98, 180], t: 0, arm: [10, 8], arm2: [-10, -8] },
+      B: { P: [105, 92], F: [142, 174], F2: [68, 174], t: 0, arm: [160, 170], arm2: [-160, -170] } },
+    run: { period: 700, gear: 'none',
+      A: { P: [98, 96], F: [130, 166], t: 10, arm: [-40, 40], F2: [66, 172], arm2: [50, 130] },
+      B: { P: [98, 92], F: [66, 172], t: 10, arm: [50, 130], F2: [130, 166], arm2: [-40, 40] } },
+    rowerg: { period: 2200, gear: 'none', props: [[20, 178, 196, 178]],
+      A: { P: [96, 168], F: [150, 160], t: 22, arm: [88, 88] },
+      B: { P: [62, 168], F: [150, 160], t: -28, arm: [-20, 120] } },
+    bike: { period: 900, gear: 'none', props: [[86, 116, 104, 116], [95, 116, 95, 186]],
+      A: { P: [95, 112], F: [132, 172], t: 18, arm: [80, 100], F2: [118, 140], arm2: [50, 70] },
+      B: { P: [95, 112], F: [118, 140], t: 18, arm: [50, 70], F2: [132, 172], arm2: [80, 100] } },
   };
 
-  // Ordningen spelar roll: "thruster" och "swing" först, "squat" sist.
+  // Ordningen spelar roll: specifika namn först, breda sist.
   const MATCHERS = [
     ['thruster', /thruster/],
-    ['swing', /swing/],
-    ['row', /row|rodd/],
+    ['swing', /swing|sving/],
+    ['getup', /get-?up|uppresning/],
+    ['renegade', /renegade/],
+    ['rowerg', /rowing|roddmaskin|concept/],
+    ['row', /\brow\b|rodd/],
     ['curl', /curl/],
-    ['pushup', /push|armhävning/],
+    ['bench', /bench|bänk/],
+    ['pushup', /close-?grip push|push ?ups \(close/],
+    ['floorpush', /push|armhävning/],
+    ['snatch', /snatch|ryck/],
+    ['clean', /\bclean\b(?! and)|frivändning/],
+    ['press', /press|militär/],
+    ['highpull', /high pull|högdrag/],
+    ['lateral', /lateral|sidolyft/],
+    ['triceps', /triceps|fransk/],
+    ['halo', /\bhalo\b/],
+    ['windmill', /windmill|väderkvarn/],
+    ['carry', /carry|farmer/],
+    ['deadlift', /deadlift|marklyft/],
+    ['hipthrust', /hip thrust|glute bridge|höftlyft/],
+    ['bulgarian', /bulgarian|split squat|utfallsböj/],
+    ['lunge', /lunge|utfall/],
+    ['stepup', /step-?up|uppsteg/],
+    ['boxjump', /box jump|lådhopp/],
+    ['jumpsquat', /jump squat|upphopp/],
+    ['wallsit', /wall sit|väggsitt/],
+    ['backsquat', /back squat/],
+    ['airsquat', /air squat/],
     ['squat', /squat|knäböj|goblet/],
+    ['burpee', /burpee/],
+    ['mountain', /mountain|bergsklätt/],
+    ['plank', /plank|planka/],
+    ['hollow', /hollow/],
+    ['situp', /sit-?up/],
+    ['crunch', /crunch/],
+    ['legraise', /leg raise|benlyft/],
+    ['twist', /twist/],
+    ['pullup', /pull-?up|chin-?up|chins|räckhäv/],
+    ['dip', /\bdips?\b/],
+    ['rope', /rope|hopprep/],
+    ['jack', /jumping jack|hampelmann|sprattel/],
+    ['run', /running|löpning|jogg|\brun\b/],
+    ['bike', /bike|cykel/],
   ];
+
+  // Redskap efter namnet. Annars rörelsens standard (kettlebell om inget annat sagts).
+  function gearFor(name, key) {
+    if (/kettlebell|\bkb\b|goblet|swing|turkish|halo|windmill|renegade|thruster|bent over|single-arm|clean and press|high pull|farmer/.test(name)) return 'kb';
+    if (/dumbbell|hantel|hammer|lateral|triceps|bulgarian/.test(name)) return 'db';
+    if (/barbell|skivstång|bench|deadlift|romanian|back squat|front squat|overhead press|power clean|militär|hip thrust/.test(name)) return 'bar';
+    return DEFS[key].gear || 'kb';
+  }
 
   function match(name) {
     const n = String(name || '').toLowerCase();
     const hit = MATCHERS.find(([, re]) => re.test(n));
-    return hit ? hit[0] : null;
+    return hit ? `${hit[0]}:${gearFor(n, hit[0])}` : null;
   }
 
   /* ---------- Geometri ---------- */
@@ -73,6 +251,8 @@ const Figures = (() => {
 
   // Två-leds-IK: rot A, mål C, längder l1/l2, s = böjriktning. Ger mellanled och ändpunkt.
   function ik(A, C, l1, l2, s) {
+    // s = 0: framifrån med knät mot betraktaren – rak, förkortad linje
+    if (s === 0) return { mid: [(A[0] + C[0]) / 2, (A[1] + C[1]) / 2], end: C };
     const dx = C[0] - A[0];
     const dy = C[1] - A[1];
     const base = Math.atan2(dy, dx);
@@ -86,35 +266,40 @@ const Figures = (() => {
     return { mid: [A[0] + l1 * Math.cos(base + s * a), A[1] + l1 * Math.sin(base + s * a)], end: C };
   }
 
+  function armAt(N, A, B, k, key, ad) {
+    if (A[key]) {
+      const ua = rad(lerp(A[key][0], B[key][0], k));
+      const fa = rad(lerp(A[key][1], B[key][1], k));
+      const E = [N[0] + Math.sin(ua) * L.upper, N[1] + Math.cos(ua) * L.upper];
+      return { mid: E, end: [E[0] + Math.sin(fa) * L.fore, E[1] + Math.cos(fa) * L.fore] };
+    }
+    const wkey = key === 'arm' ? 'wr' : 'wr2';
+    if (!A[wkey]) return null;
+    const wr = lerp2(A[wkey], B[wkey], k);
+    return ik(N, [N[0] + wr[0], N[1] + wr[1]], L.upper, L.fore, ad);
+  }
+
   function solve(def, k) {
-    const P = lerp2(def.A.P, def.B.P, k);
-    const F = lerp2(def.A.F, def.B.F, k);
-    const t = rad(lerp(def.A.t, def.B.t, k));
-  
+    const { A, B } = def;
+    const P = lerp2(A.P, B.P, k);
+    const t = rad(lerp(A.t, B.t, k));
     const dir = [Math.sin(t), -Math.cos(t)];
     const N = [P[0] + dir[0] * L.torso, P[1] + dir[1] * L.torso];
     const H = [N[0] + dir[0] * L.neck, N[1] + dir[1] * L.neck];
-    const leg = ik(P, F, L.thigh, L.shin, -1);           // knä framåt
-    let arm;
-    if (def.A.arm) {
-      const ua = rad(lerp(def.A.arm[0], def.B.arm[0], k));
-      const fa = rad(lerp(def.A.arm[1], def.B.arm[1], k));
-      const E = [N[0] + Math.sin(ua) * L.upper, N[1] + Math.cos(ua) * L.upper];
-      arm = { mid: E, end: [E[0] + Math.sin(fa) * L.fore, E[1] + Math.cos(fa) * L.fore] };
-    } else {
-      const wr = lerp2(def.A.wr, def.B.wr, k);
-      arm = ik(N, [N[0] + wr[0], N[1] + wr[1]], L.upper, L.fore, 1);
-    }
+    const leg = ik(P, lerp2(A.F, B.F, k), L.thigh, L.shin, def.kd ?? -1);
+    const leg2 = A.F2 ? ik(P, lerp2(A.F2, B.F2, k), L.thigh, L.shin, def.kd2 ?? def.kd ?? -1) : null;
+    const arm = armAt(N, A, B, k, 'arm', def.ad ?? 1);
+    const arm2 = armAt(N, A, B, k, 'arm2', def.ad2 ?? def.ad ?? 1);
     const W = arm.end;
-
-    let C;
-    if (def.kb === 'down') C = [W[0], W[1] + L.bell + 3];
-    else {
-      const ex = W[0] - arm.mid[0], ey = W[1] - arm.mid[1];
+    const bellAt = (a) => {
+      if (def.kb === 'down') return [a.end[0], a.end[1] + L.bell + 3];
+      const ex = a.end[0] - a.mid[0], ey = a.end[1] - a.mid[1];
       const len = Math.hypot(ex, ey) || 1;
-      C = [W[0] + (ex / len) * (L.bell + 3), W[1] + (ey / len) * (L.bell + 3)];
-    }
-    return { P, F: leg.end, K: leg.mid, N, H, E: arm.mid, W, C };
+      return [a.end[0] + (ex / len) * (L.bell + 3), a.end[1] + (ey / len) * (L.bell + 3)];
+    };
+    const C = bellAt(arm);
+    const C2 = arm2 ? bellAt(arm2) : null;
+    return { P, F: leg.end, K: leg.mid, N, H, E: arm.mid, W, C, leg2, arm2, C2, k };
   }
 
   /* ---------- Rendering ---------- */
@@ -135,59 +320,106 @@ const Figures = (() => {
     n.setAttribute('x2', b[0].toFixed(1)); n.setAttribute('y2', b[1].toFixed(1));
   };
   const setCircle = (n, c) => { n.setAttribute('cx', c[0].toFixed(1)); n.setAttribute('cy', c[1].toFixed(1)); };
+  const show = (n, on) => (on ? n.removeAttribute('visibility') : n.setAttribute('visibility', 'hidden'));
 
   function mount(svgEl) {
     svg = svgEl;
     svg.setAttribute('viewBox', '0 -45 210 235');
     svg.replaceChildren();
-    const ground = mk('line', { x1: 10, y1: 186, x2: 200, y2: 186, class: 'fig-ground' });
+    const limb = (cls = 'fig-limb') => mk('line', { class: cls });
     parts = {
-      ground,
+      ground: mk('line', { x1: 10, y1: 186, x2: 200, y2: 186, class: 'fig-ground' }),
+      props: mk('g', { class: 'fig-props' }),
+      thigh2: limb('fig-limb back'), shin2: limb('fig-limb back'),
+      upper2: limb('fig-limb back'), fore2: limb('fig-limb back'),
+      shin: limb(), thigh: limb(), toe: limb(), torso: limb(),
+      upper: limb(), fore: limb(),
+      head: mk('circle', { r: L.head, class: 'fig-head' }),
       handle: mk('line', { class: 'fig-kb-handle' }),
       bell: mk('circle', { r: L.bell, class: 'fig-kb' }),
-      shin: mk('line', { class: 'fig-limb' }),
-      thigh: mk('line', { class: 'fig-limb' }),
-      toe: mk('line', { class: 'fig-limb' }),
-      torso: mk('line', { class: 'fig-limb' }),
-      upper: mk('line', { class: 'fig-limb' }),
-      fore: mk('line', { class: 'fig-limb' }),
-      head: mk('circle', { r: L.head, class: 'fig-head' }),
+      plate: mk('circle', { r: L.plate, class: 'fig-plate' }),
+      hub: mk('circle', { r: 3, class: 'fig-hub' }),
+      db: mk('circle', { r: L.db, class: 'fig-kb' }),
+      handle2: mk('line', { class: 'fig-kb-handle' }),
+      bell2: mk('circle', { r: L.bell, class: 'fig-kb' }),
+      db2: mk('circle', { r: L.db, class: 'fig-kb' }),
+      rope: mk('path', { class: 'fig-rope' }),
     };
-    svg.append(ground, parts.shin, parts.thigh, parts.toe, parts.torso, parts.head, parts.handle, parts.bell, parts.upper, parts.fore);
+    svg.append(parts.ground, parts.props, parts.rope, parts.thigh2, parts.shin2, parts.upper2, parts.fore2,
+      parts.handle2, parts.bell2, parts.db2,
+      parts.shin, parts.thigh, parts.toe, parts.torso, parts.head,
+      parts.handle, parts.bell, parts.plate, parts.hub, parts.db, parts.upper, parts.fore);
   }
 
-  function draw(def, k) {
+  // Framifrån är andra armen/benet lika tydliga som de första
+  function setDepth(def) {
+    for (const n of [parts.thigh2, parts.shin2, parts.upper2, parts.fore2]) n.setAttribute('class', def.front ? 'fig-limb' : 'fig-limb back');
+  }
+
+  function setProps(def) {
+    parts.props.replaceChildren(...(def.props || []).map(([x1, y1, x2, y2]) => mk('line', { x1, y1, x2, y2, class: 'fig-prop' })));
+  }
+
+  function draw(def, gear, k) {
     const j = solve(def, k);
     setLine(parts.thigh, j.P, j.K);
     setLine(parts.shin, j.K, j.F);
     setLine(parts.toe, j.F, [j.F[0] + 10, j.F[1] + 1]);
-    parts.toe.style.display = def.toe === false ? 'none' : '';
+    show(parts.toe, def.toe !== false);
     setLine(parts.torso, j.P, j.N);
     setCircle(parts.head, j.H);
     setLine(parts.upper, j.N, j.E);
     setLine(parts.fore, j.E, j.W);
-    setLine(parts.handle, j.W, j.C);
-    setCircle(parts.bell, j.C);
+    show(parts.thigh2, !!j.leg2); show(parts.shin2, !!j.leg2);
+    if (j.leg2) { setLine(parts.thigh2, j.P, j.leg2.mid); setLine(parts.shin2, j.leg2.mid, j.leg2.end); }
+    show(parts.upper2, !!j.arm2); show(parts.fore2, !!j.arm2);
+    if (j.arm2) { setLine(parts.upper2, j.N, j.arm2.mid); setLine(parts.fore2, j.arm2.mid, j.arm2.end); }
+    show(parts.handle, gear === 'kb'); show(parts.bell, gear === 'kb');
+    show(parts.plate, gear === 'bar'); show(parts.hub, gear === 'bar');
+    show(parts.db, gear === 'db');
+    if (gear === 'kb') { setLine(parts.handle, j.W, j.C); setCircle(parts.bell, j.C); }
+    if (gear === 'bar') { setCircle(parts.plate, j.W); setCircle(parts.hub, j.W); }
+    if (gear === 'db') setCircle(parts.db, j.W);
+    // redskap i andra handen (t.ex. hantlar i båda händerna framifrån)
+    const two = def.both && j.arm2;
+    show(parts.handle2, two && gear === 'kb'); show(parts.bell2, two && gear === 'kb'); show(parts.db2, two && gear === 'db');
+    if (two && gear === 'kb') { setLine(parts.handle2, j.arm2.end, j.C2); setCircle(parts.bell2, j.C2); }
+    if (two && gear === 'db') setCircle(parts.db2, j.arm2.end);
+    // hopprepet: från hand till hand, under fötterna när figuren är i luften
+    show(parts.rope, !!(def.rope && j.arm2));
+    if (def.rope && j.arm2) {
+      const cy = lerp(-80, 206, j.k);
+      const a = j.W, b = j.arm2.end;
+      parts.rope.setAttribute('d', `M${a[0].toFixed(1)},${a[1].toFixed(1)} Q${((a[0] + b[0]) / 2).toFixed(1)},${cy.toFixed(1)} ${b[0].toFixed(1)},${b[1].toFixed(1)}`);
+    }
   }
 
+  let currentDef = null;
+  let currentGear = 'kb';
+
   function frame(ts) {
-    if (!current) return;
-    const def = DEFS[current];
-    const phase = ((ts - t0) % def.period) / def.period;
+    if (!currentDef) return;
+    const phase = ((ts - t0) % currentDef.period) / currentDef.period;
     const k = (1 - Math.cos(phase * 2 * Math.PI)) / 2; // mjuk in/ut, A→B→A
-    draw(def, k);
+    draw(currentDef, currentGear, k);
     raf = requestAnimationFrame(frame);
   }
 
-  function play(key) {
+  // id = "rörelse:redskap" från match()
+  function play(id) {
     if (!svg) return false;
+    const [key, gear] = String(id || '').split(':');
     if (!key || !DEFS[key]) { stop(); svg.setAttribute('hidden', ''); return false; }
     svg.removeAttribute('hidden');
-    if (key === current) return true;
+    if (id === current) return true;
     cancelAnimationFrame(raf);
-    current = key;
+    current = id;
+    currentDef = DEFS[key];
+    currentGear = gear || currentDef.gear || 'kb';
+    setProps(currentDef);
+    setDepth(currentDef);
     t0 = performance.now();
-    draw(DEFS[key], 0);
+    draw(currentDef, currentGear, 0);
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) raf = requestAnimationFrame(frame);
     return true;
   }
@@ -196,7 +428,22 @@ const Figures = (() => {
     cancelAnimationFrame(raf);
     raf = 0;
     current = null;
+    currentDef = null;
   }
 
-  return { match, mount, play, stop };
+  // För förhandsvisning/test: rita en viss fas utan animation
+  function pose(id, k) {
+    const [key, gear] = String(id || '').split(':');
+    if (!svg || !DEFS[key]) return false;
+    stop();
+    svg.removeAttribute('hidden');
+    currentDef = DEFS[key];
+    setProps(currentDef);
+    setDepth(currentDef);
+    draw(currentDef, gear || currentDef.gear || 'kb', k);
+    currentDef = null;
+    return true;
+  }
+
+  return { match, mount, play, stop, pose, keys: () => Object.keys(DEFS) };
 })();

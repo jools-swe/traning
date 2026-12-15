@@ -8,11 +8,12 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-16h';
+const APP_VERSION = '2026-12-17c';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
 const MIGRATED_EX_KEY = 'traning.migrated.ex';
+const MIGRATED_LIB_KEY = 'traning.migrated.lib1';
 const MAX_IMPORT_BYTES = 200_000;
 const MAX_HISTORY = 300;
 const REPS_STEP_ESTIMATE_S = 40; // för tidsuppskattning på startskärmen
@@ -20,7 +21,7 @@ const TAP_LOCK_MS = 800;          // skydd mot dubbeltryck
 const HOLD_TO_QUIT_MS = 700;
 const AMRAP_MINUTES = [15, 20, 30];
 
-const LIMITS = { passes: 30, name: 40, items: 40, sets: 20, reps: 999, seconds: 3600, weight: 999, rest: 900, prep: 30, amrapReps: 100 };
+const LIMITS = { ownExercises: 300, passes: 30, name: 40, items: 40, sets: 20, reps: 999, seconds: 3600, weight: 999, rest: 900, prep: 30, amrapReps: 100 };
 
 const DEFAULT_AMRAP = {
   minutes: 20,
@@ -31,13 +32,13 @@ const DEFAULT_AMRAP = {
 
 const DEFAULT_SETS = {
   warmup: [
-    { name: 'Hopprep', type: 'time', sets: 1, reps: 10, seconds: 180, weight: null, rest: 0 },
-    { name: 'Armhävningar', type: 'reps', sets: 1, reps: 10, seconds: 30, weight: null, rest: 0 },
+    { name: 'Jump rope', type: 'time', sets: 1, reps: 10, seconds: 180, weight: null, rest: 0 },
+    { name: 'Push-up', type: 'reps', sets: 1, reps: 10, seconds: 30, weight: null, rest: 0 },
   ],
   exercises: [
-    { name: 'Knäböj', type: 'reps', sets: 3, reps: 8, seconds: 30, weight: 60, rest: 90 },
-    { name: 'Marklyft', type: 'reps', sets: 3, reps: 5, seconds: 30, weight: 80, rest: 120 },
-    { name: 'Planka', type: 'time', sets: 3, reps: 10, seconds: 45, weight: null, rest: 60 },
+    { name: 'Back squat', type: 'reps', sets: 3, reps: 8, seconds: 30, weight: 60, rest: 90 },
+    { name: 'Deadlift', type: 'reps', sets: 3, reps: 5, seconds: 30, weight: 80, rest: 120 },
+    { name: 'Plank', type: 'time', sets: 3, reps: 10, seconds: 45, weight: null, rest: 60 },
   ],
   restBetween: 120,
 };
@@ -57,11 +58,13 @@ const DEFAULT_CONFIG = {
   prep: 5,
   sound: 'on', // 'on' | 'always' | 'off'
   weekGoal: 1,
+  ownExercises: [], // egna övningar utöver biblioteket
 };
 
 // Mallar som går att välja när man skapar ett pass.
 const TEMPLATES = {
-  kb: { name: 'KB-komplex', type: 'amrap', ...DEFAULT_AMRAP },
+  kb: { name: 'KB-komplex', type: 'amrap', ...DEFAULT_AMRAP,
+    exercises: ['Bent over row', 'Goblet squat', 'Close-grip push-up', 'Kettlebell curl', 'Kettlebell swing', 'Thruster'] },
 };
 
 /* ---------- Validering (vid laddning och import) ---------- */
@@ -83,6 +86,23 @@ function cleanWeight(v) {
 
 function cleanName(v) {
   return String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').slice(0, LIMITS.name);
+}
+
+// Egna övningar: unika namn som inte finns i biblioteket. Namn som redan
+// används i ett pass men saknas i biblioteket läggs till automatiskt.
+function cleanOwnExercises(list, passes) {
+  const names = Array.isArray(list) ? list.map((n) => cleanName(n).trim()) : [];
+  for (const p of passes) {
+    if (p.type === 'amrap') names.push(...p.exercises);
+    else names.push(...p.warmup.map((it) => it.name), ...p.exercises.map((it) => it.name));
+  }
+  const seen = new Set();
+  return names.filter((n) => {
+    const k = n.toLowerCase();
+    if (!n || n === 'Övning' || seen.has(k) || Library.find(n)) return false;
+    seen.add(k);
+    return true;
+  }).slice(0, LIMITS.ownExercises);
 }
 
 function cleanItem(raw) {
@@ -152,6 +172,7 @@ function cleanConfig(raw) {
     prep: clampInt(o.prep, 0, LIMITS.prep, 5),
     sound: ['on', 'always', 'off'].includes(o.sound) ? o.sound : 'on',
     weekGoal: clampInt(o.weekGoal, 1, 7, 1), // pass per vecka för streaken
+    ownExercises: cleanOwnExercises(o.ownExercises, passes),
   };
 }
 
@@ -799,12 +820,13 @@ function recordsCard() {
       main = el('span', { class: 'rec-score none', text: '–' });
       sub = joinDot('Set & reps', n ? `${n} pass gjorda` : 'inga pass än');
     }
-    return el('div', { class: `rec-row${active ? ' active' : ''}` },
+    return el('button', { type: 'button', class: `rec-row${active ? ' active' : ''}`, onclick: () => openInsight(p.id) },
       el('span', { class: 'rec-text' },
         el('span', { class: 'rec-name' }, el('span', { class: 'rec-name-text', text: p.name }), active ? el('span', { class: 'rec-active', text: 'Aktivt' }) : null),
         el('span', { class: 'rec-sub', text: sub }),
       ),
       main,
+      el('span', { class: 'rec-chev', 'aria-hidden': 'true', text: '›' }),
     );
   });
   return dashCard('Rekord', null, rows.length ? el('div', { class: 'rec-list' }, ...rows) : el('p', { class: 'dc-line muted', text: 'Inga pass än.' }));
@@ -814,14 +836,65 @@ function lastCard() {
   const last = history.reduce((a, h) => (!a || h.d > a.d ? h : a), null);
   if (!last) return null;
   const p = config.passes.find((x) => x.id === last.pid);
-  return dashCard('Senaste pass', null,
-    el('p', { class: 'dc-line', text: joinDot(relDay(last.d), p ? p.name : 'Borttaget pass', resultText(last)) }),
-  );
+  const line = joinDot(relDay(last.d), p ? p.name : 'Borttaget pass', resultText(last));
+  return dashCard('Senaste pass', null, p
+    ? el('button', { type: 'button', class: 'dc-line dc-link', onclick: () => openInsight(p.id) }, line, el('span', { class: 'rec-chev', 'aria-hidden': 'true', text: '›' }))
+    : el('p', { class: 'dc-line', text: line }));
 }
 
 function todayText() {
   const d = new Date().toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
   return d.charAt(0).toUpperCase() + d.slice(1);
+}
+
+/* Passets sida i Statistik: rekord per tid och all historik. */
+let insightPid = null;
+let dashScroll = 0;
+const insightPass = () => config.passes.find((p) => p.id === insightPid) || null;
+
+function renderInsight() {
+  const p = insightPass();
+  if (!p) return;
+  $('stats-title').textContent = p.name;
+  $('pi-sub').textContent = passSummary(p);
+  $('pi-records-group').hidden = p.type !== 'amrap';
+  if (p.type === 'amrap') {
+    renderAmrapRecords($('pi-records'), p);
+    renderAmrapHistory($('pi-history'), p);
+  } else {
+    renderSetsHistory($('pi-history'), p);
+  }
+}
+
+function slideIn(node, from) {
+  if (reduceMotion() || !node.animate) return;
+  node.animate([{ transform: `translateX(${from}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: NAV_EASE });
+}
+
+function openInsight(pid) {
+  insightPid = pid;
+  showAllHistory = false;
+  otherSetupsOpen = false;
+  const body = $('view-stats').querySelector('.modal-body');
+  dashScroll = body.scrollTop;
+  renderInsight();
+  $('dash').hidden = true;
+  $('pass-insight').hidden = false;
+  $('stats-back').hidden = false;
+  body.scrollTop = 0;
+  slideIn($('pass-insight'), 30);
+}
+
+function closeInsight(animate = true) {
+  insightPid = null;
+  $('stats-title').textContent = 'Statistik';
+  $('stats-back').hidden = true;
+  $('pass-insight').hidden = true;
+  $('dash').hidden = false;
+  renderDash();
+  if (!animate) return;
+  $('view-stats').querySelector('.modal-body').scrollTop = dashScroll;
+  slideIn($('dash'), -30);
 }
 
 function renderDash() {
@@ -858,7 +931,9 @@ function beginRun(state) {
 
 function showFigure(name) {
   const on = Figures.play(Figures.match(name));
-  $('view-run').classList.toggle('has-figure', on);
+  const glow = !on && !!name; // övning utan animation: appens glöd i stället
+  $('run-glow').hidden = !glow;
+  $('view-run').classList.toggle('has-figure', on || glow);
 }
 
 function stopRun() {
@@ -1023,7 +1098,7 @@ function renderRecordInfo() {
 // Banner i mitten när du närmar dig rekordet + ping vid varje tröskel (en gång per pass).
 function renderBanner(fromTap) {
   const b = $('run-banner');
-  if (!run.best || run.phase !== 'work') { b.hidden = true; return; }
+  if (!run.best || run.phase !== 'work') { b.hidden = true; $('view-run').classList.remove('chase'); return; }
   const n = run.names.length;
   const done = amrapDone();
   const target = amrapTarget();
@@ -1036,6 +1111,7 @@ function renderBanner(fromTap) {
   b.hidden = !text;
   b.textContent = text;
   b.dataset.level = level;
+  $('view-run').classList.toggle('chase', !!text); // glöden pulserar fortare när rekordet är nära
   if (!fromTap || !text) return;
   b.classList.remove('pulse');
   void b.offsetWidth; // starta om animationen
@@ -1309,11 +1385,11 @@ function renderAmrapSettings() {
   $('amrap-settings').replaceChildren(
     el('div', { class: 'field' },
       el('span', { text: 'Tid' }),
-      segmented(AMRAP_MINUTES.map((m) => [m, `${m} min`]), () => a.minutes, (v) => { a.minutes = v; renderAmrapHistory(); }),
+      segmented(AMRAP_MINUTES.map((m) => [m, `${m} min`]), () => a.minutes, (v) => { a.minutes = v; }),
     ),
     el('div', { class: 'grid-2' },
-      numField('Vikt (kg)', () => a.weight, (v) => { a.weight = v; renderAmrapHistory(); }, { decimal: true, optional: true }),
-      numField('Reps per övning', () => a.reps, (v) => { a.reps = v; renderAmrapHistory(); }, { min: 1, max: LIMITS.amrapReps }),
+      numField('Vikt (kg)', () => a.weight, (v) => { a.weight = v; }, { decimal: true, optional: true }),
+      numField('Reps per övning', () => a.reps, (v) => { a.reps = v; }, { min: 1, max: LIMITS.amrapReps }),
     ),
   );
 }
@@ -1341,21 +1417,21 @@ function openExerciseEditor() {
   show('exercises', 'push');
 }
 
-function renderExDraft(focusLast = false) {
+function renderExDraft() {
   const list = exDraft;
   $('ex-edit-list').replaceChildren(...(list.length ? list.map((name, i) => {
-    const input = el('input', { type: 'text', value: name, maxlength: LIMITS.name, autocomplete: 'off', enterkeyhint: 'done', placeholder: 'Namn på övning', 'aria-label': `Övning ${i + 1}` });
-    input.addEventListener('input', () => { list[i] = cleanName(input.value); });
+    const pick = el('button', { type: 'button', class: 'name-pick', 'aria-label': `Byt övning ${i + 1}: ${name}`,
+      onclick: () => openPicker({ title: 'Byt övning', onPick: (n) => { list[i] = n; renderExDraft(); } }) },
+    el('span', { text: name }), animDot(name));
     return el('div', { class: 'name-row' },
       el('span', { class: 'name-num', text: String(i + 1) }),
-      input,
+      pick,
       el('button', { type: 'button', class: 'mini-btn', text: '↑', 'aria-label': 'Flytta upp', disabled: i === 0,
         onclick: () => { [list[i - 1], list[i]] = [list[i], list[i - 1]]; renderExDraft(); } }),
       el('button', { type: 'button', class: 'mini-btn del', text: '✕', 'aria-label': 'Ta bort',
         onclick: () => { list.splice(i, 1); renderExDraft(); } }),
     );
   }) : [el('p', { class: 'empty', text: 'Inga övningar. Lägg till minst en.' })]));
-  if (focusLast) $('ex-edit-list').lastElementChild?.querySelector('input')?.focus();
 }
 
 function closeExerciseEditor() {
@@ -1394,7 +1470,7 @@ function historyItem(h, star) {
       if (!confirm('Radera det här passet ur historiken?')) return;
       history = history.filter((x) => x !== h);
       saveHistory();
-      renderAmrapHistory();
+      renderInsight();
     } }),
   );
   return el('details', { class: 'hist-item' },
@@ -1411,12 +1487,9 @@ const setupLabel = (h) => joinDot(nOvn(h.ex ? h.ex.length : h.n), h.reps && `${h
 const setupKey = (h) => [h.kg || 0, h.reps ?? '', h.ex ? normList(h.ex) : `n${h.n}`].join('|');
 
 // Rekordkort: en ruta per tid (15/20/30) för det upplägg du har inställt nu.
-function renderAmrapRecords() {
-  const box = $('amrap-records');
-  if (!box) return;
-  const a = activePass();
+function renderAmrapRecords(box, a) {
   const tiles = AMRAP_MINUTES.map((m) => {
-    const b = bestFor(currentSetup(m));
+    const b = bestFor(currentSetup(m, a));
     const active = m === a.minutes;
     return el('div', { class: `record-tile${active ? ' active' : ''}${b ? '' : ' empty-tile'}` },
       el('span', { class: 'tile-min' }, b ? el('span', { class: 'tile-star', text: '★ ' }) : null, `${m} min`),
@@ -1429,38 +1502,34 @@ function renderAmrapRecords() {
   });
   box.replaceChildren(
     el('div', { class: 'record-tiles' }, ...tiles),
-    el('p', { class: 'muted small records-setup', text: `Upplägg: ${joinDot(nOvn(amrapNames().length), `${a.reps} reps`, fmtKg(a.weight) || 'ingen vikt')}` }),
+    el('p', { class: 'muted small records-setup', text: `Upplägg: ${joinDot(nOvn(amrapNames(a).length), `${a.reps} reps`, fmtKg(a.weight) || 'ingen vikt')}` }),
   );
 }
 
 // Alla pass, grupperat: nuvarande upplägg överst, andra upplägg ihopfällda och grupperade per upplägg.
-function renderAmrapHistory() {
-  renderAmrapRecords();
-  const box = $('amrap-history');
-  if (!box) return;
-  const mine = passHistory().filter((h) => h.kind !== 'sets');
+function renderAmrapHistory(box, a) {
+  const mine = passHistory(a).filter((h) => h.kind !== 'sets');
   if (!mine.length) {
     box.replaceChildren(el('p', { class: 'empty', text: 'Inga pass än. Kör ett!' }));
     return;
   }
-  const newest = mine.slice().reverse();
-  const current = newest.filter((h) => sameSetup(h, currentSetup(h.min)));
-  const others = newest.filter((h) => !sameSetup(h, currentSetup(h.min)));
-  const a = activePass();
+  const newest = mine.slice().sort((x, y) => y.d.localeCompare(x.d));
+  const current = newest.filter((h) => sameSetup(h, currentSetup(h.min, a)));
+  const others = newest.filter((h) => !sameSetup(h, currentSetup(h.min, a)));
 
   // Nuvarande upplägg
   const shown = showAllHistory ? current : current.slice(0, HISTORY_PAGE);
   const currentGroup = el('div', { class: 'hist-group current' },
     el('div', { class: 'group-head' },
       el('span', { class: 'group-title', text: 'Nuvarande upplägg' }),
-      el('span', { class: 'group-sub', text: joinDot(nOvn(amrapNames().length), `${a.reps} reps`, fmtKg(a.weight) || 'ingen vikt') }),
+      el('span', { class: 'group-sub', text: joinDot(nOvn(amrapNames(a).length), `${a.reps} reps`, fmtKg(a.weight) || 'ingen vikt') }),
     ),
     current.length
-      ? el('div', { class: 'hist-list' }, ...shown.map((h) => historyItem(h, bestFor(currentSetup(h.min)) === h ? 'active' : null)))
+      ? el('div', { class: 'hist-list' }, ...shown.map((h) => historyItem(h, bestFor(currentSetup(h.min, a)) === h ? 'active' : null)))
       : el('p', { class: 'empty', text: 'Inga pass med det här upplägget än.' }),
     current.length > HISTORY_PAGE
       ? el('button', { type: 'button', class: 'link-btn', text: showAllHistory ? 'Visa färre' : `Visa alla (${current.length})`,
-          onclick: () => { showAllHistory = !showAllHistory; renderAmrapHistory(); } })
+          onclick: () => { showAllHistory = !showAllHistory; renderInsight(); } })
       : null,
   );
 
@@ -1517,14 +1586,14 @@ function setupSheets() {
 
   for (const b of document.querySelectorAll('[data-history-menu]')) b.addEventListener('click', () => openSheet('sheet-history'));
   $('clear-history').addEventListener('click', () => {
-    const p = activePass();
-    const n = passHistory(p).length;
+    const p = insightPass();
+    const n = p ? passHistory(p).length : 0;
     if (!n) { closeSheet(); return; }
     if (!confirm(`Radera alla ${n} sparade pass för ${p.name}? Det går inte att ångra.`)) return;
     history = history.filter((h) => h.pid !== p.id);
     saveHistory();
     closeSheet();
-    renderSettings();
+    renderInsight();
     renderHome();
   });
 
@@ -1645,7 +1714,11 @@ function renderItem(listKey, it, index, list) {
       : numField('Reps', () => it.reps, upd('reps'), { min: 1, max: LIMITS.reps });
 
     body.replaceChildren(
-      textField('Namn', () => it.name, upd('name')),
+      el('div', { class: 'field' },
+        el('span', { text: 'Övning' }),
+        el('button', { type: 'button', class: 'pick-field', onclick: () => openPicker({ title: 'Byt övning', onPick: (n) => { it.name = n; persist(); refreshSummary(); buildBody(); } }) },
+          el('span', { text: displayName(it) }), animDot(it.name), el('span', { class: 'pick-chev', 'aria-hidden': 'true', text: '›' })),
+      ),
       segmented([['reps', 'Reps'], ['time', 'Tid']], () => it.type, (v) => { it.type = v; refreshSummary(); buildBody(); }),
       el('div', { class: 'grid-2' },
         numField('Set', () => it.sets, upd('sets'), { min: 1, max: LIMITS.sets }),
@@ -1692,13 +1765,128 @@ function removeItem(listKey, index) {
 function addItem(listKey) {
   const list = activePass()[listKey];
   if (list.length >= LIMITS.items) return;
-  const it = cleanItem({ type: 'reps', sets: listKey === 'warmup' ? 1 : 3, reps: 10, rest: 90 });
-  it.name = '';
-  list.push(it);
-  openItems.add(it);
+  openPicker({
+    title: listKey === 'warmup' ? 'Lägg till uppvärmning' : 'Lägg till övning',
+    onPick: (name) => {
+      const it = cleanItem({ name, type: 'reps', sets: listKey === 'warmup' ? 1 : 3, reps: 10, rest: 90 });
+      list.push(it);
+      openItems.add(it);
+      persist();
+      renderList(listKey);
+    },
+  });
+}
+
+/* ---------- Övningsväljaren ---------- */
+
+let picker = null; // { title, multi, onPick, added }
+
+// Senaste filtret i väljaren sparas, så den som mest kör kettlebell slipper välja varje gång
+const PICKER_FILTER_KEY = 'traning.picker.filter';
+let pickerFilter = (() => { try { return localStorage.getItem(PICKER_FILTER_KEY) || 'all'; } catch { return 'all'; } })();
+
+function renderPickerFilters() {
+  const opts = [['all', 'Alla'], ...(config.ownExercises.length ? [['own', 'Mina']] : []), ...Library.GROUPS];
+  if (!opts.some(([v]) => v === pickerFilter)) pickerFilter = 'all';
+  $('picker-filters').replaceChildren(...opts.map(([v, label]) => el('button', {
+    type: 'button', class: 'chip', text: label, 'aria-pressed': String(v === pickerFilter),
+    onclick: () => {
+      pickerFilter = v;
+      try { localStorage.setItem(PICKER_FILTER_KEY, v); } catch { /* ignorera */ }
+      renderPickerFilters();
+      renderPicker();
+      $('picker-list').scrollTop = 0;
+    },
+  })));
+}
+
+// Liten markering på egna övningar som fått en animation (biblioteket har animation för alla)
+const animDot = (name) => (!Library.find(name) && Figures.match(name) ? el('span', { class: 'anim-dot', title: 'Har animation', 'aria-label': 'Har animation' }) : null);
+
+function openPicker(opts) {
+  picker = { added: 0, ...opts };
+  $('picker-title').textContent = opts.title;
+  $('picker-search').value = '';
+  $('picker-done').hidden = !opts.multi;
+  $('picker-done').textContent = 'Klar';
+  renderPickerFilters();
+  renderPicker();
+  openSheet('sheet-picker');
+  $('picker-list').scrollTop = 0;
+}
+
+function pickExercise(name) {
+  if (!picker) return;
+  const res = picker.onPick(name);
+  if (!picker.multi) { closeSheet(); return; }
+  if (res === false) { alert('Max antal övningar nått.'); return; }
+  picker.added += 1;
+  $('picker-done').textContent = `Klar (${picker.added})`;
+  renderPicker(name);
+}
+
+function addOwnExercise(raw) {
+  const name = cleanName(raw).trim();
+  if (!name) return;
+  const lib = Library.find(name);
+  if (lib) { pickExercise(lib.name); return; }
+  const own = config.ownExercises.find((n) => n.toLowerCase() === name.toLowerCase());
+  if (!own) {
+    if (config.ownExercises.length >= LIMITS.ownExercises) { alert('Max antal egna övningar nått.'); return; }
+    config.ownExercises.push(name);
+    persist();
+    renderPickerFilters();
+  }
+  $('picker-search').value = '';
+  pickExercise(own || name);
+}
+
+function removeOwnExercise(name) {
+  const used = config.passes.find((p) => (p.type === 'amrap' ? p.exercises : [...p.warmup, ...p.exercises].map((it) => it.name))
+    .some((n) => n.toLowerCase() === name.toLowerCase()));
+  if (used) { alert(`${name} används i ${used.name} och kan inte tas bort.`); return; }
+  if (!confirm(`Ta bort ${name} från dina övningar?`)) return;
+  config.ownExercises = config.ownExercises.filter((n) => n !== name);
   persist();
-  renderList(listKey);
-  listEl(listKey).lastElementChild?.querySelector('input')?.focus();
+  renderPickerFilters();
+  renderPicker();
+}
+
+function pickerRow(name, own, justAdded) {
+  return el('div', { class: `pick-row${justAdded ? ' added' : ''}` },
+    el('button', { type: 'button', class: 'pick-main', onclick: () => pickExercise(name) },
+      el('span', { class: 'pick-name', text: name }), animDot(name),
+      justAdded ? el('span', { class: 'pick-added', text: 'Tillagd' }) : null),
+    own ? el('button', { type: 'button', class: 'mini-btn del', text: '✕', 'aria-label': `Ta bort ${name} från dina övningar`, onclick: () => removeOwnExercise(name) }) : null,
+  );
+}
+
+function renderPicker(justAdded = null) {
+  const q = $('picker-search').value.trim();
+  const res = Library.search(q, config.ownExercises);
+  const f = pickerFilter;
+  const own = f === 'all' || f === 'own' ? res.own : [];
+  const lib = f === 'own' ? [] : res.lib.filter((it) => f === 'all' || it.eq === f);
+  const out = [];
+  const group = (title, rows) => { if (rows.length) out.push(el('h3', { class: 'pick-group', text: title }), el('div', { class: 'pick-list' }, ...rows)); };
+  const exact = q && [...own, ...lib].some((it) => it.name.toLowerCase() === q.toLowerCase());
+  const create = q && !exact ? el('button', { type: 'button', class: 'pick-create', onclick: () => addOwnExercise(q) },
+    el('span', { text: 'Skapa egen: ' }), el('strong', { text: cleanName(q).trim() })) : null;
+  if (q) {
+    // Finns det träffar hamnar "Skapa egen" sist, så att man inte skapar dubbletter i onödan
+    const hits = [...own.map((it) => pickerRow(it.name, true, it.name === justAdded)), ...lib.map((it) => pickerRow(it.name, false, it.name === justAdded))];
+    if (!hits.length && create) out.push(create);
+    group('Träffar', hits);
+    if (hits.length && create) out.push(create);
+  } else if (f === 'all') {
+    group('Dina övningar', own.map((it) => pickerRow(it.name, true, it.name === justAdded)));
+    for (const [eq, title] of Library.GROUPS) group(title, lib.filter((it) => it.eq === eq).map((it) => pickerRow(it.name, false, it.name === justAdded)));
+  } else {
+    const title = f === 'own' ? 'Dina övningar' : Library.GROUPS.find(([v]) => v === f)[1];
+    group(title, [...own.map((it) => pickerRow(it.name, true, it.name === justAdded)), ...lib.map((it) => pickerRow(it.name, false, it.name === justAdded))]);
+  }
+  if (!out.length) out.push(el('p', { class: 'empty', text: 'Inga träffar.' }));
+  $('picker-list').replaceChildren(...out);
 }
 
 /* ---------- Inställningar: allmänt ---------- */
@@ -1731,9 +1919,8 @@ function renderGlobal() {
 }
 
 // Set & reps: enkel lista över gjorda pass.
-function renderSetsHistory() {
-  const box = $('sets-history');
-  const mine = passHistory().filter((h) => h.kind === 'sets').reverse();
+function renderSetsHistory(box, p) {
+  const mine = passHistory(p).filter((h) => h.kind === 'sets').sort((x, y) => y.d.localeCompare(x.d));
   if (!mine.length) { box.replaceChildren(el('p', { class: 'empty', text: 'Inga pass än. Kör ett!' })); return; }
   const shown = showAllHistory ? mine : mine.slice(0, HISTORY_PAGE);
   box.replaceChildren(...[
@@ -1748,13 +1935,13 @@ function renderSetsHistory() {
           if (!confirm('Radera det här passet ur historiken?')) return;
           history = history.filter((x) => x !== h);
           saveHistory();
-          renderSetsHistory();
+          renderInsight();
         } }),
       ),
     ))),
     mine.length > HISTORY_PAGE
       ? el('button', { type: 'button', class: 'link-btn', text: showAllHistory ? 'Visa färre' : `Visa alla (${mine.length})`,
-          onclick: () => { showAllHistory = !showAllHistory; renderSetsHistory(); } })
+          onclick: () => { showAllHistory = !showAllHistory; renderInsight(); } })
       : null,
   ].filter(Boolean));
 }
@@ -1764,16 +1951,13 @@ function renderSettings() {
   $('settings-title').textContent = p.name;
   $('panel-amrap').hidden = p.type !== 'amrap';
   $('panel-custom').hidden = p.type !== 'sets';
-  showAllHistory = false;
   renderPassName();
   if (p.type === 'amrap') {
     renderAmrapSettings();
     renderAmrapList();
-    renderAmrapHistory();
   } else {
     renderList('warmup');
     renderList('exercises');
-    renderSetsHistory();
   }
   renderGeneral();
 }
@@ -1809,10 +1993,12 @@ async function importData(file) {
     const next = cleanConfig(hasWrapper ? data.config : data);
     const nextHistory = hasWrapper && Array.isArray(data.history) ? cleanHistory(data.history) : null;
     if (!confirm(nextHistory ? 'Ersätta pass och resultat med filens innehåll?' : 'Ersätta passen med filens innehåll?')) return;
+    renameToLibrary(next, nextHistory || history);
     config = next;
     saveConfig();
-    if (nextHistory) { history = nextHistory; saveHistory(); }
-    renderSettings();
+    if (nextHistory) { history = nextHistory; }
+    saveHistory();
+    if (activePass()) renderSettings();
     renderHome();
   } catch {
     alert('Kunde inte läsa filen.');
@@ -1823,6 +2009,41 @@ async function importData(file) {
 
 // Engångsfix: äldre pass sparades utan övningslista. Fyll i nuvarande lista + reps
 // för de pass som hade lika många övningar. Körs bara en gång per telefon.
+// Egna namn som motsvarar en biblioteksövning (gemener → biblioteksnamn).
+const LIBRARY_RENAMES = {
+  'push ups (close grip på kb)': 'Close-grip push-up', 'curl': 'Kettlebell curl', 'kb swing': 'Kettlebell swing',
+  'swing': 'Kettlebell swing', 'kettlebell swings': 'Kettlebell swing', 'thrusters': 'Thruster', 'goblet squats': 'Goblet squat',
+  'hopprep': 'Jump rope', 'armhävningar': 'Push-up', 'armhävning': 'Push-up', 'push ups': 'Push-up', 'pushups': 'Push-up',
+  'knäböj': 'Back squat', 'marklyft': 'Deadlift', 'bänkpress': 'Bench press', 'militärpress': 'Overhead press',
+  'utfall': 'Lunge', 'utfallssteg': 'Lunge', 'planka': 'Plank', 'burpees': 'Burpee', 'pull ups': 'Pull-up',
+  'pullups': 'Pull-up', 'situps': 'Sit-up', 'dips': 'Dip', 'mountain climbers': 'Mountain climber',
+  'jumping jacks': 'Jumping jack', 'lådhopp': 'Box jump', 'löpning': 'Running', 'roddmaskin': 'Rowing machine',
+};
+const libraryName = (n) => LIBRARY_RENAMES[String(n).trim().toLowerCase()] || n;
+
+// Byter egna namn mot bibliotekets – i passen OCH i historiken, så att rekorden
+// fortsätter att jämföras som förut. Körs en gång per telefon och vid import.
+function renameToLibrary(cfg, hist) {
+  let changed = false;
+  const fix = (n) => { const m = libraryName(n); if (m !== n) changed = true; return m; };
+  for (const p of cfg.passes) {
+    if (p.type === 'amrap') p.exercises = p.exercises.map(fix);
+    else for (const it of [...p.warmup, ...p.exercises]) it.name = fix(it.name);
+  }
+  for (const h of hist) if (Array.isArray(h.ex)) h.ex = h.ex.map(fix);
+  const own = cfg.ownExercises.map(fix);
+  cfg.ownExercises = cleanOwnExercises(own, cfg.passes);
+  return changed;
+}
+
+function migrateToLibrary() {
+  try {
+    if (localStorage.getItem(MIGRATED_LIB_KEY)) return;
+    if (renameToLibrary(config, history)) { saveConfig(); saveHistory(); }
+    localStorage.setItem(MIGRATED_LIB_KEY, '1');
+  } catch { /* privat läge e.d. – försök igen nästa gång */ }
+}
+
 function migrateOldResults() {
   try {
     if (localStorage.getItem(MIGRATED_EX_KEY)) return;
@@ -1843,11 +2064,13 @@ function migrateOldResults() {
 
 function init() {
   migrateOldResults();
+  migrateToLibrary();
   $('app-version').textContent = `Version ${APP_VERSION}`;
   Figures.mount($('run-figure'));
   $('start').addEventListener('click', startWorkout);
   $('open-settings').addEventListener('click', () => { renderGlobal(); openModal('global', () => { saveConfig(); renderHome(); }); });
-  $('open-stats').addEventListener('click', () => { renderDash(); openModal('stats', renderHome); });
+  $('open-stats').addEventListener('click', () => { closeInsight(false); openModal('stats', renderHome); });
+  $('stats-back').addEventListener('click', () => closeInsight());
   $('close-stats').addEventListener('click', () => closeModal());
   const newPep = () => {
     const prev = pepText;
@@ -1886,13 +2109,28 @@ function init() {
 
   for (const b of document.querySelectorAll('[data-add]')) b.addEventListener('click', () => addItem(b.dataset.add));
   $('edit-exercises').addEventListener('click', openExerciseEditor);
+  $('picker-search').addEventListener('input', () => renderPicker());
+  $('picker-search').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const q = $('picker-search').value.trim();
+    if (!q) return;
+    const { own, lib } = Library.search(q, config.ownExercises);
+    const hit = [...own, ...lib].find((it) => it.name.toLowerCase() === q.toLowerCase());
+    if (hit) pickExercise(hit.name); else addOwnExercise(q);
+  });
+  $('picker-done').addEventListener('click', closeSheet);
   $('ex-save').addEventListener('click', saveExercises);
   $('ex-cancel').addEventListener('click', cancelExercises);
-  $('ex-add').addEventListener('click', () => {
-    if (exDraft.length >= LIMITS.items) return;
-    exDraft.push('');
-    renderExDraft(true);
-  });
+  $('ex-add').addEventListener('click', () => openPicker({
+    title: 'Lägg till övningar', multi: true,
+    onPick: (n) => {
+      if (exDraft.length >= LIMITS.items) return false;
+      exDraft.push(n);
+      renderExDraft();
+      return true;
+    },
+  }));
 
   $('export').addEventListener('click', exportData);
   $('import').addEventListener('click', () => $('import-file').click());
