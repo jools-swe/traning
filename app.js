@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-16d';
+const APP_VERSION = '2026-12-16e';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -60,6 +60,9 @@ const DEFAULT_CONFIG = {
   sound: 'on', // 'on' | 'always' | 'off'
   coach: 'off', // PT-röst: 'on' | 'off'
   coachDelay: 45, // sekunder stilla på en övning innan coachen pikar
+  coachVoice: '', // voiceURI för vald röst, '' = automatiskt en svensk röst
+  coachPitch: 0.55,
+  coachRate: 1.05,
   weekGoal: 1,
 };
 
@@ -71,6 +74,13 @@ const TEMPLATES = {
 /* ---------- Validering (vid laddning och import) ---------- */
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+// Decimaltal inom gränser, avrundat till hundradelar.
+function clampStep(v, min, max, fallback) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.round(Math.min(max, Math.max(min, n)) * 100) / 100;
+}
 
 function clampInt(v, min, max, fallback) {
   const n = typeof v === 'string' ? Number(v.replace(',', '.')) : Number(v);
@@ -157,6 +167,9 @@ function cleanConfig(raw) {
     sound: ['on', 'always', 'off'].includes(o.sound) ? o.sound : 'on',
     coach: o.coach === 'on' ? 'on' : 'off',
     coachDelay: COACH_DELAYS.includes(o.coachDelay) ? o.coachDelay : 45,
+    coachVoice: typeof o.coachVoice === 'string' ? o.coachVoice.slice(0, 200) : '',
+    coachPitch: clampStep(o.coachPitch, 0.1, 2, 0.55),
+    coachRate: clampStep(o.coachRate, 0.5, 1.6, 1.05),
     weekGoal: clampInt(o.weekGoal, 1, 7, 1), // pass per vecka för streaken
   };
 }
@@ -388,15 +401,24 @@ const COACH = {
   ],
 };
 
-let coachVoice = null;
+let coachVoices = []; // röster som telefonen delar med webbappen
 let coachLast = '';
 const canSpeak = () => 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 const coachOn = () => config.coach === 'on' && canSpeak();
 
-function pickCoachVoice() {
+function loadCoachVoices() {
   if (!canSpeak()) return;
-  const sv = window.speechSynthesis.getVoices().filter((v) => /^sv/i.test(v.lang));
-  coachVoice = sv.find((v) => /oskar|male/i.test(v.name)) || sv.find((v) => v.localService) || sv[0] || null;
+  coachVoices = window.speechSynthesis.getVoices();
+  // Inställningarna kan vara öppna när listan kommer (den laddas asynkront)
+  if (!$('view-global').hidden) renderCoachSettings();
+}
+
+// Vald röst, annars en svensk (helst manlig) röst.
+function coachVoice() {
+  const chosen = config.coachVoice && coachVoices.find((v) => v.voiceURI === config.coachVoice);
+  if (chosen) return chosen;
+  const sv = coachVoices.filter((v) => /^sv/i.test(v.lang));
+  return sv.find((v) => /oskar|male/i.test(v.name)) || sv.find((v) => v.localService) || sv[0] || null;
 }
 
 // interrupt: avbryt det som sägs nu. force: säg även om PT-rösten är av (Testa-knappen).
@@ -409,10 +431,12 @@ function coachSay(kind, { interrupt = false, force = false } = {}) {
   const text = pool[Math.floor(Math.random() * pool.length)];
   coachLast = text;
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'sv-SE';
-  if (coachVoice) u.voice = coachVoice;
-  u.pitch = 0.55; // mörkare och barskare
-  u.rate = 1.05;
+  const voice = coachVoice();
+  // En engelsk röst läser de svenska replikerna med brytning – det är meningen.
+  u.lang = voice ? voice.lang : 'sv-SE';
+  try { if (voice) u.voice = voice; } catch { /* ogiltig röst – använd språket */ }
+  u.pitch = config.coachPitch;
+  u.rate = config.coachRate;
   synth.speak(u);
 }
 
@@ -1847,7 +1871,57 @@ function renderGlobal() {
       segmented([['on', 'På'], ['always', 'Även ljudlöst'], ['off', 'Av']], () => config.sound, (v) => { config.sound = v; }),
     ),
   );
-  $('coach-settings').replaceChildren(
+  renderCoachSettings();
+}
+
+const LANG_NAMES = { sv: 'Svenska', en: 'Engelska', de: 'Tyska', fr: 'Franska', es: 'Spanska', it: 'Italienska', fi: 'Finska', nb: 'Norska', no: 'Norska', da: 'Danska', nl: 'Nederländska', pt: 'Portugisiska', ja: 'Japanska', zh: 'Kinesiska', ru: 'Ryska', pl: 'Polska' };
+
+function voiceSelect() {
+  const sel = el('select', { class: 'select' });
+  sel.append(el('option', { value: '', text: 'Automatisk (svensk röst)' }));
+  // Gruppera per språk: svenska först, sedan engelska, sedan resten i bokstavsordning.
+  const groups = new Map();
+  for (const v of coachVoices) {
+    const code = (v.lang || '').slice(0, 2).toLowerCase();
+    const name = LANG_NAMES[code] || v.lang || 'Övriga';
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(v);
+  }
+  const order = [...groups.keys()].sort((a, b) => {
+    const rank = (n) => (n === 'Svenska' ? 0 : n === 'Engelska' ? 1 : 2);
+    return rank(a) - rank(b) || a.localeCompare(b, 'sv');
+  });
+  for (const name of order) {
+    const og = el('optgroup', { label: name });
+    for (const v of groups.get(name).sort((a, b) => a.name.localeCompare(b.name, 'sv'))) {
+      og.append(el('option', { value: v.voiceURI, text: name === 'Svenska' ? v.name : `${v.name} (${v.lang})` }));
+    }
+    sel.append(og);
+  }
+  sel.value = coachVoices.some((v) => v.voiceURI === config.coachVoice) ? config.coachVoice : '';
+  sel.addEventListener('change', () => {
+    config.coachVoice = sel.value;
+    persist();
+    coachSay('nag', { interrupt: true, force: true }); // provlyssna direkt
+  });
+  return el('label', { class: 'field' }, el('span', { text: 'Röst' }), sel);
+}
+
+function rangeField(label, get, set, { min, max, step, fmt }) {
+  const out = el('span', { class: 'range-val', text: fmt(get()) });
+  const input = el('input', { type: 'range', min, max, step, value: get() });
+  input.addEventListener('input', () => { set(Number(input.value)); out.textContent = fmt(get()); });
+  input.addEventListener('change', () => { persist(); coachSay('nag', { interrupt: true, force: true }); });
+  return el('label', { class: 'field' }, el('span', { class: 'range-head' }, label, out), input);
+}
+
+function renderCoachSettings() {
+  const box = $('coach-settings');
+  if (!canSpeak()) {
+    box.replaceChildren(el('p', { class: 'muted small', text: 'Den här webbläsaren saknar talsyntes.' }));
+    return;
+  }
+  box.replaceChildren(
     el('div', { class: 'field' },
       el('span', { text: 'PT-röst' }),
       segmented([['off', 'Av'], ['on', 'På']], () => config.coach, (v) => { config.coach = v; }),
@@ -1856,10 +1930,20 @@ function renderGlobal() {
       el('span', { text: 'Pikar om du står still i' }),
       segmented(COACH_DELAYS.map((n) => [n, `${n} s`]), () => config.coachDelay, (v) => { config.coachDelay = v; }),
     ),
-    el('p', { class: 'muted small', text: 'En taskig coach som pikar dig när du står still på en övning och peppar när du jagar rekord. Använder telefonens svenska röst.' }),
-    canSpeak()
-      ? el('button', { type: 'button', class: 'pill-btn secondary coach-test', text: 'Testa rösten', onclick: () => coachSay('nag', { interrupt: true, force: true }) })
-      : el('p', { class: 'muted small', text: 'Den här webbläsaren saknar talsyntes.' }),
+    voiceSelect(),
+    rangeField('Tonläge', () => config.coachPitch, (v) => { config.coachPitch = v; }, { min: 0.1, max: 2, step: 0.05, fmt: (v) => (v < 0.8 ? 'mörk' : v > 1.3 ? 'ljus' : 'normal') }),
+    rangeField('Tempo', () => config.coachRate, (v) => { config.coachRate = v; }, { min: 0.5, max: 1.6, step: 0.05, fmt: (v) => (v < 0.85 ? 'långsam' : v > 1.25 ? 'snabb' : 'normal') }),
+    el('div', { class: 'row-btns' },
+      el('button', { type: 'button', class: 'pill-btn secondary', text: 'Testa rösten', onclick: () => coachSay('nag', { interrupt: true, force: true }) }),
+      el('button', { type: 'button', class: 'pill-btn secondary', text: 'Återställ', onclick: () => {
+        config.coachVoice = '';
+        config.coachPitch = DEFAULT_CONFIG.coachPitch;
+        config.coachRate = DEFAULT_CONFIG.coachRate;
+        persist();
+        renderCoachSettings();
+      } }),
+    ),
+    el('p', { class: 'muted small', text: 'En taskig coach som pikar när du står still på en övning och peppar när du jagar rekord. Rösterna är de som telefonen delar med appen. Testa en engelsk röst för brytning.' }),
   );
 }
 
@@ -2035,8 +2119,8 @@ function init() {
   });
 
   if (canSpeak()) {
-    pickCoachVoice();
-    window.speechSynthesis.addEventListener?.('voiceschanged', pickCoachVoice);
+    loadCoachVoices();
+    window.speechSynthesis.addEventListener?.('voiceschanged', loadCoachVoices);
   }
 
   renderHome();
