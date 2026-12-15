@@ -553,6 +553,8 @@ html.modal-open body::before { display: none; }
 }
 .home.behind .start-bar { position: relative; }
 
+.coach-test { width: 100%; margin-top: 4px; }
+
 /* Ny användare: Starta blir "Lägg till pass" */
 .ico-plus { display: none; }
 .sm-arrow .ico-plus { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }

@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-16c';
+const APP_VERSION = '2026-12-16d';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -51,11 +51,15 @@ const LEGACY_SETS_ID = 'p-sets';
    pass   = { id, name, type: 'amrap', minutes, weight, reps, exercises: [namn] }
           | { id, name, type: 'sets', warmup: [övning], exercises: [övning], restBetween }
    history = [{ pid, … }]  – varje resultat hör till ett pass via pid. */
+const COACH_DELAYS = [30, 45, 60, 90];
+
 const DEFAULT_CONFIG = {
   activeId: null,
   passes: [], // ny användare börjar utan pass – Starta blir "Lägg till pass"
   prep: 5,
   sound: 'on', // 'on' | 'always' | 'off'
+  coach: 'off', // PT-röst: 'on' | 'off'
+  coachDelay: 45, // sekunder stilla på en övning innan coachen pikar
   weekGoal: 1,
 };
 
@@ -151,6 +155,8 @@ function cleanConfig(raw) {
     passes,
     prep: clampInt(o.prep, 0, LIMITS.prep, 5),
     sound: ['on', 'always', 'off'].includes(o.sound) ? o.sound : 'on',
+    coach: o.coach === 'on' ? 'on' : 'off',
+    coachDelay: COACH_DELAYS.includes(o.coachDelay) ? o.coachDelay : 45,
     weekGoal: clampInt(o.weekGoal, 1, 7, 1), // pass per vecka för streaken
   };
 }
@@ -329,6 +335,113 @@ function buildQueue(custom, prep) {
 }
 
 const estimateSeconds = (steps) => steps.reduce((sum, st) => sum + (st.mode === 'time' ? st.seconds : REPS_STEP_ESTIMATE_S), 0);
+
+/* ---------- PT-röst ----------
+ * En påhittad, taskig coach som läses upp med telefonens inbyggda svenska röst
+ * (talsyntes, inget hämtas från nätet). Pikar om du står still för länge på en
+ * övning och peppar vid rekord, sista minuten och när passet är klart.
+ */
+
+const COACH = {
+  start: [
+    'Nu kör vi. Jag håller koll på dig.',
+    'Dags att lida. Kör!',
+    'Inga ursäkter idag. Sätt igång.',
+    'Jag har sett din historik. Överraska mig.',
+  ],
+  nag: [
+    'Hallå? Vikten lyfter inte sig själv.',
+    'Står du och vilar? Det här är ingen spadag.',
+    'Klockan tickar. Det gör inte du.',
+    'Är du klar, eller har du somnat?',
+    'Jag har sett snabbare sniglar. Kör!',
+    'Min mormor hade varit klar för länge sen.',
+    'Du ser trött ut. Det är inte mitt problem.',
+    'Det är reps, inte en roman. Kör!',
+    'Vila är för dem som redan har vunnit.',
+    'Mjölksyra är bara svaghet som lämnar kroppen. Fortsätt!',
+  ],
+  nagAgain: [
+    'Okej. Jag väntar. Som vanligt.',
+    'Ska jag ringa en ambulans, eller kör du?',
+    'Jag börjar bli gammal här.',
+    'Soffan ringde. Den sa att du inte är välkommen förrän du är klar.',
+  ],
+  near: [
+    'En till så är rekordet ditt. Ge allt!',
+    'Rekordet är en övning bort. Släpp inte nu!',
+  ],
+  record: [
+    'Nytt rekord! Nu snackar vi. Sluta inte nu.',
+    'Rekordet är slaget. Jag är nästan imponerad.',
+    'Nytt rekord! Vem är du, och vad har du gjort med svagisen?',
+  ],
+  lastMinute: [
+    'En minut kvar! Töm tanken!',
+    'Sista minuten. Nu finns inga ursäkter.',
+    'Sextio sekunder. Det här är vad du tränar för.',
+  ],
+  done: [
+    'Klart. Inte illa, för att vara du.',
+    'Bra jobbat. Gå och duscha nu.',
+    'Där satt den. Samma tid i morgon?',
+  ],
+};
+
+let coachVoice = null;
+let coachLast = '';
+const canSpeak = () => 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+const coachOn = () => config.coach === 'on' && canSpeak();
+
+function pickCoachVoice() {
+  if (!canSpeak()) return;
+  const sv = window.speechSynthesis.getVoices().filter((v) => /^sv/i.test(v.lang));
+  coachVoice = sv.find((v) => /oskar|male/i.test(v.name)) || sv.find((v) => v.localService) || sv[0] || null;
+}
+
+// interrupt: avbryt det som sägs nu. force: säg även om PT-rösten är av (Testa-knappen).
+function coachSay(kind, { interrupt = false, force = false } = {}) {
+  if (!(force ? canSpeak() : coachOn())) return;
+  const synth = window.speechSynthesis;
+  if (synth.speaking && !interrupt) return;
+  if (interrupt) synth.cancel();
+  const pool = COACH[kind].filter((t) => t !== coachLast);
+  const text = pool[Math.floor(Math.random() * pool.length)];
+  coachLast = text;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'sv-SE';
+  if (coachVoice) u.voice = coachVoice;
+  u.pitch = 0.55; // mörkare och barskare
+  u.rate = 1.05;
+  synth.speak(u);
+}
+
+// iOS kräver att talsyntesen startas i ett tryck. Anropas när du trycker Starta.
+function unlockCoach() {
+  if (!coachOn()) return;
+  try {
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    window.speechSynthesis.speak(u);
+  } catch { /* stöds ej */ }
+}
+
+function coachReset() {
+  if (!run) return;
+  run.idleFrom = now();
+  run.nags = 0;
+}
+
+// Körs varje tick: pika om du står still för länge på en övning du ska trycka dig vidare från.
+function coachTick() {
+  if (!run || !coachOn() || run.idleFrom == null || run.nags >= 3) return;
+  const tapStep = run.type === 'amrap' ? run.phase === 'work' : run.steps[run.i]?.mode === 'reps';
+  if (!tapStep) return;
+  if (now() - run.idleFrom >= config.coachDelay * 1000 * (run.nags + 1)) {
+    coachSay(run.nags ? 'nagAgain' : 'nag');
+    run.nags += 1;
+  }
+}
 
 /* ---------- Ljud ---------- */
 
@@ -841,10 +954,17 @@ let ticker = null;
 function beginRun(state) {
   setupAudio();
   keepAwake();
+  unlockCoach();
   run = state;
   show('run');
   clearInterval(ticker);
-  ticker = setInterval(() => (run && run.type === 'amrap' ? amrapTick() : customTick()), 100);
+  ticker = setInterval(() => {
+    if (!run) return;
+    if (run.type === 'amrap') amrapTick();
+    else customTick();
+    coachTick();
+  }, 100);
+  if (state.type !== 'amrap') coachSay('start');
 }
 
 function showFigure(name) {
@@ -856,6 +976,7 @@ function stopRun() {
   Figures.stop();
   clearInterval(ticker);
   ticker = null;
+  if (canSpeak()) window.speechSynthesis.cancel();
   allowSleep();
 }
 
@@ -936,6 +1057,8 @@ function amrapBeginWork() {
   run.endAt = now() + run.totalMs;
   run.lastBeep = null;
   run.lockUntil = now() + TAP_LOCK_MS;
+  coachReset();
+  coachSay('start');
   renderAmrap();
 }
 
@@ -944,6 +1067,7 @@ function amrapNext() {
   run.ex += 1;
   if (run.ex >= run.names.length) { run.ex = 0; run.round += 1; beep('round'); } else beep('tick');
   run.lockUntil = now() + TAP_LOCK_MS;
+  coachReset();
   renderAmrap();
   renderBanner(true);
 }
@@ -952,6 +1076,7 @@ function amrapBack() {
   if (run.phase !== 'work') return;
   if (run.ex > 0) run.ex -= 1;
   else if (run.round > 0) { run.round -= 1; run.ex = run.names.length - 1; }
+  coachReset();
   renderAmrap();
 }
 
@@ -1031,8 +1156,8 @@ function renderBanner(fromTap) {
   b.classList.remove('pulse');
   void b.offsetWidth; // starta om animationen
   b.classList.add('pulse');
-  if (left <= 0 && !run.pinged.beat) { run.pinged.beat = true; beep('record'); }
-  else if (left === 1 && !run.pinged.one) { run.pinged.one = true; beep('near'); }
+  if (left <= 0 && !run.pinged.beat) { run.pinged.beat = true; beep('record'); coachSay('record', { interrupt: true }); }
+  else if (left === 1 && !run.pinged.one) { run.pinged.one = true; beep('near'); coachSay('near', { interrupt: true }); }
   else if (left > 1 && !run.pinged.round) { run.pinged.round = true; beep('near'); }
 }
 
@@ -1055,7 +1180,7 @@ function renderAmrapClock() {
 function amrapTick() {
   const rem = run.endAt - now();
   const sec = Math.ceil(rem / 1000);
-  if (run.phase === 'work' && !run.warned && rem <= 60_000 && run.totalMs > 60_000) { run.warned = true; beep('warn'); }
+  if (run.phase === 'work' && !run.warned && rem <= 60_000 && run.totalMs > 60_000) { run.warned = true; beep('warn'); coachSay('lastMinute', { interrupt: true }); }
   if (sec <= 3 && sec >= 1 && sec !== run.lastBeep) { run.lastBeep = sec; beep('short'); }
   if (rem <= 0) {
     if (run.phase === 'prep') { beep('long'); amrapBeginWork(); } else finishAmrap();
@@ -1075,6 +1200,7 @@ function finishAmrap(early = false) {
   const prevBest = run.best;
   stopRun();
   run = null;
+  if (!early) coachSay('done');
   if (result && !early) saveResult(result);
   let badge = '';
   if (result) {
@@ -1108,6 +1234,7 @@ function enterStep(i) {
   run.paused = false;
   run.lastBeep = null;
   run.lockUntil = now() + TAP_LOCK_MS;
+  coachReset();
   if (st.mode === 'time') {
     run.remainingMs = st.seconds * 1000;
     run.endAt = now() + run.remainingMs;
@@ -1193,6 +1320,7 @@ function finishCustom(early = false) {
   const result = sets > 0 ? { kind: 'sets', pid: run.pid, d: new Date().toISOString(), dur, sets } : null;
   stopRun();
   run = null;
+  if (!early) coachSay('done');
   if (result && !early) saveResult(result);
   showDone({
     summary: result ? joinDot(`${Math.max(1, Math.round(dur / 60))} min`, `${sets} set`, early && 'avbrutet') : 'Inget hann göras – inget att spara.',
@@ -1719,6 +1847,20 @@ function renderGlobal() {
       segmented([['on', 'På'], ['always', 'Även ljudlöst'], ['off', 'Av']], () => config.sound, (v) => { config.sound = v; }),
     ),
   );
+  $('coach-settings').replaceChildren(
+    el('div', { class: 'field' },
+      el('span', { text: 'PT-röst' }),
+      segmented([['off', 'Av'], ['on', 'På']], () => config.coach, (v) => { config.coach = v; }),
+    ),
+    el('div', { class: 'field' },
+      el('span', { text: 'Pikar om du står still i' }),
+      segmented(COACH_DELAYS.map((n) => [n, `${n} s`]), () => config.coachDelay, (v) => { config.coachDelay = v; }),
+    ),
+    el('p', { class: 'muted small', text: 'En taskig coach som pikar dig när du står still på en övning och peppar när du jagar rekord. Använder telefonens svenska röst.' }),
+    canSpeak()
+      ? el('button', { type: 'button', class: 'pill-btn secondary coach-test', text: 'Testa rösten', onclick: () => coachSay('nag', { interrupt: true, force: true }) })
+      : el('p', { class: 'muted small', text: 'Den här webbläsaren saknar talsyntes.' }),
+  );
 }
 
 // Set & reps: enkel lista över gjorda pass.
@@ -1891,6 +2033,11 @@ function init() {
     importData(e.target.files[0]);
     e.target.value = '';
   });
+
+  if (canSpeak()) {
+    pickCoachVoice();
+    window.speechSynthesis.addEventListener?.('voiceschanged', pickCoachVoice);
+  }
 
   renderHome();
   show('home');
