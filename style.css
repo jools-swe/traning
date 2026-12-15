@@ -493,3 +493,176 @@ body::before {
 .done-choice { display: grid; gap: 10px; width: min(100%, 320px); margin-top: 24px; }
 .done-choice .pill-btn { width: 100%; }
 .done-choice .pill-btn { margin-top: 0; }
+
+/* Element som bara syns i vissa teman */
+.home-hero, .bolt { display: none; }
+
+/* =========================================================
+   TEMA: REBEL – 90-tal/skate. Grova smala versaler (Anton),
+   liten serif i gemener som kontrast, klistermärken med
+   hårda skuggor. Aktiveras med <html data-theme="rebel">.
+   Typsnitt: Anton, SIL Open Font License (fonts/ANTON-LICENSE.txt).
+   ========================================================= */
+@font-face {
+  font-family: "Anton";
+  src: url("fonts/anton.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+html[data-theme="rebel"] {
+  --bg: #141414;
+  --surface: #1e1e1e;
+  --surface-2: #2a2a2a;
+  --line: #343434;
+  --text: #f2f2ee;
+  --muted: #9a9d98;
+  --accent: #5cf27a;
+  --accent-ink: #0d0d0d;
+  --teal: #1d4a3e;
+  --teal-2: #2f6e5c;
+  --danger: #ff6a4d;
+  --display: "Anton", Impact, "Arial Narrow", sans-serif;
+  --serif: ui-serif, "New York", Georgia, serif;
+  --r: 6px;
+}
+
+/* --- Typografi --- */
+html[data-theme="rebel"] .home-hero,
+html[data-theme="rebel"] .dc-head h2,
+html[data-theme="rebel"] .settings-top h1,
+html[data-theme="rebel"] .title,
+html[data-theme="rebel"] .done-title,
+html[data-theme="rebel"] .done-score,
+html[data-theme="rebel"] .stat-value,
+html[data-theme="rebel"] .tile-score,
+html[data-theme="rebel"] .sm-title,
+html[data-theme="rebel"] .clock,
+html[data-theme="rebel"] .value,
+html[data-theme="rebel"] .po-name,
+html[data-theme="rebel"] .group-title {
+  font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: .01em; line-height: .95;
+}
+html[data-theme="rebel"] .home-hero {
+  display: block; font-size: clamp(54px, 16vw, 80px); margin: -2px 0 4px;
+}
+/* Den lilla serifen i gemener – kontrasten från referensen */
+html[data-theme="rebel"] .home-hero em,
+html[data-theme="rebel"] .sub,
+html[data-theme="rebel"] .dc-line.accent {
+  font-family: var(--serif); font-style: normal; text-transform: none; font-weight: 400; color: var(--accent); letter-spacing: 0;
+}
+html[data-theme="rebel"] .home-hero em { font-size: .52em; }
+html[data-theme="rebel"] .home-date { font-size: 13px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+html[data-theme="rebel"] .settings-top h1 { font-size: 40px; }
+html[data-theme="rebel"] .dc-head h2 { font-size: 30px; }
+html[data-theme="rebel"] .title { font-size: clamp(50px, 15vw, 88px); }
+html[data-theme="rebel"] .sub { font-size: clamp(22px, 6.5vw, 30px); }
+html[data-theme="rebel"] .clock { font-size: 52px; }
+html[data-theme="rebel"] .value small { font-family: var(--display); }
+html[data-theme="rebel"] .stat-value { font-size: 46px; }
+html[data-theme="rebel"] .stat-value small { font-family: var(--display); color: inherit; opacity: .55; }
+html[data-theme="rebel"] .tile-score { font-size: 40px; }
+html[data-theme="rebel"] .done-title { font-size: 88px; color: var(--accent); }
+html[data-theme="rebel"] .done-score { font-size: 64px; }
+html[data-theme="rebel"] .po-name { font-size: 26px; }
+html[data-theme="rebel"] .group-title { font-size: 24px; color: var(--accent); }
+html[data-theme="rebel"] .group h2,
+html[data-theme="rebel"] .stat-label,
+html[data-theme="rebel"] .tile-min,
+html[data-theme="rebel"] .sheet-title { font-weight: 800; letter-spacing: .14em; }
+
+/* --- Ytor: platta block, liten radie, hårda skuggor --- */
+html[data-theme="rebel"] .card,
+html[data-theme="rebel"] .item,
+html[data-theme="rebel"] .name-row,
+html[data-theme="rebel"] .stat,
+html[data-theme="rebel"] .record-tile,
+html[data-theme="rebel"] .field input,
+html[data-theme="rebel"] .seg,
+html[data-theme="rebel"] .add-btn,
+html[data-theme="rebel"] .sheet-actions { border-radius: var(--r); }
+html[data-theme="rebel"] .field input { border-width: 2px; background: #0e0e0e; }
+html[data-theme="rebel"] .seg { border-width: 2px; }
+html[data-theme="rebel"] .seg button { border-radius: 3px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+html[data-theme="rebel"] .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+html[data-theme="rebel"] .add-btn { border: 2px dashed var(--teal-2); text-transform: uppercase; font-weight: 800; letter-spacing: .06em; }
+
+html[data-theme="rebel"] .dash { gap: 18px; }
+html[data-theme="rebel"] .dash-card { border-radius: var(--r); box-shadow: 6px 6px 0 #000; }
+/* Etiketten uppe till höger på korten: snett klistermärke */
+html[data-theme="rebel"] .dc-right {
+  border: 2px solid currentColor; border-radius: 3px; padding: 2px 8px;
+  font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; transform: rotate(3deg);
+}
+
+/* Veckan: mörkt petrolgrönt kort */
+html[data-theme="rebel"] .dash-card:first-child { background: var(--teal); }
+html[data-theme="rebel"] .dash-card:first-child .dc-right { color: var(--accent); }
+html[data-theme="rebel"] .wd-dot { border: 2px solid var(--teal-2); background: rgba(0, 0, 0, .25); }
+html[data-theme="rebel"] .wd-dot.done { background: var(--accent); border: 2px solid #000; box-shadow: 3px 3px 0 #000; }
+html[data-theme="rebel"] .wd-dot.today:not(.done) { border: 2px dashed var(--accent); }
+html[data-theme="rebel"] .wd-label { color: #b9cfc6; font-weight: 800; }
+html[data-theme="rebel"] .dc-line.accent { font-size: 22px; }
+
+/* Valt pass: knallgrönt kort, svart text */
+html[data-theme="rebel"] .dash-card.dc-pass {
+  background: var(--accent); color: #0d0d0d; box-shadow: 6px 6px 0 var(--teal-2);
+  --muted: #1d4a3e; --line: #0d0d0d;
+}
+html[data-theme="rebel"] .dc-pass .stat { background: transparent; border: 2px solid #0d0d0d; }
+html[data-theme="rebel"] .dc-pass .stat-label { color: #0d0d0d; }
+html[data-theme="rebel"] .dc-pass .stat-sub { color: #1d4a3e; font-weight: 600; }
+html[data-theme="rebel"] .dc-pass .spark-line { stroke: #0d0d0d; stroke-width: 2.5; }
+html[data-theme="rebel"] .dc-pass .spark-dot { fill: #0d0d0d; }
+html[data-theme="rebel"] .dc-pass .spark-dot.other { fill: var(--accent); stroke: #0d0d0d; stroke-width: 2; }
+
+/* Senaste pass: neutralt kort */
+html[data-theme="rebel"] .dash-card:not(:first-child):not(.dc-pass) { background: var(--surface); }
+
+/* --- Knappar --- */
+html[data-theme="rebel"] .pill-btn { border-radius: var(--r); text-transform: uppercase; font-weight: 800; letter-spacing: .06em; box-shadow: 3px 3px 0 #000; }
+html[data-theme="rebel"] .pill-btn.secondary { box-shadow: none; border: 2px solid var(--line); }
+html[data-theme="rebel"] .start-bar { gap: 6px; }
+html[data-theme="rebel"] .start-main {
+  background: var(--text); color: #0d0d0d; border-radius: var(--r);
+  box-shadow: 5px 5px 0 var(--accent) !important;
+}
+html[data-theme="rebel"] .start-pick { border-radius: var(--r); background: var(--accent); box-shadow: 5px 5px 0 var(--teal-2); }
+html[data-theme="rebel"] .sm-title { font-size: 38px; display: inline-flex; align-items: center; gap: 8px; }
+html[data-theme="rebel"] .bolt { display: inline-block; width: 26px; height: 26px; fill: var(--accent); stroke: #0d0d0d; stroke-width: 1.6; stroke-linejoin: round; transform: rotate(-6deg); }
+html[data-theme="rebel"] .sm-sub { opacity: .7; font-weight: 700; }
+html[data-theme="rebel"] .start-main:disabled { background: var(--surface-2); color: var(--muted); box-shadow: none !important; }
+html[data-theme="rebel"] #run-quit { border-radius: var(--r); border: 2px solid var(--line); text-transform: uppercase; letter-spacing: .06em; }
+
+/* --- Under passet --- */
+html[data-theme="rebel"] .label {
+  display: inline-block; border: 2px solid var(--accent); border-radius: 3px; padding: 3px 10px;
+  font-weight: 800; transform: rotate(-2deg);
+}
+html[data-theme="rebel"] .run[data-kind="rest"] .value,
+html[data-theme="rebel"] .run[data-kind="prep"] .value { color: var(--accent); }
+html[data-theme="rebel"] .run.amrap-layout .value { color: var(--accent); }
+html[data-theme="rebel"] .banner { border-radius: 3px; border-width: 2px; text-transform: uppercase; letter-spacing: .06em; transform: rotate(-2deg); }
+html[data-theme="rebel"] .banner[data-level="strong"] { background: var(--teal); }
+html[data-theme="rebel"] .banner[data-level="beat"] { box-shadow: 4px 4px 0 #000 !important; }
+
+/* Streckgubben som klistermärke: tjock grön linje med hård skugga */
+html[data-theme="rebel"] .figure { filter: drop-shadow(5px 5px 0 var(--teal-2)); }
+html[data-theme="rebel"] .fig-limb { stroke-width: 8; }
+html[data-theme="rebel"] .fig-kb { fill: var(--text); stroke: #0d0d0d; stroke-width: 2.5; }
+html[data-theme="rebel"] .fig-ground { stroke: var(--teal-2); stroke-width: 4; }
+
+/* --- Sheets och listor --- */
+html[data-theme="rebel"] .sheet { border-radius: 12px 12px 0 0; border-top: 3px solid var(--accent); }
+html[data-theme="rebel"] .sheet-btn { text-transform: uppercase; letter-spacing: .05em; font-weight: 800; }
+html[data-theme="rebel"] .po-sub { text-transform: none; letter-spacing: 0; }
+html[data-theme="rebel"] .record-tile.active { border: 2px solid var(--accent); box-shadow: 4px 4px 0 #000; }
+/* Anton har hög accent på Å/Ä/Ö – ge luft så prickarna inte klipps */
+html[data-theme="rebel"] .dc-head h2,
+html[data-theme="rebel"] .settings-top h1,
+html[data-theme="rebel"] .po-name,
+html[data-theme="rebel"] .title { line-height: 1.12; padding-top: .04em; }
+html[data-theme="rebel"] #run-quit { border-radius: var(--r) !important; letter-spacing: .04em; }
+.run-meta { min-width: 0; }
+#run-count { font-size: 14px; }

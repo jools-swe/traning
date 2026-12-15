@@ -5,13 +5,14 @@
    → Ny version syns direkt när du har nät, och appen fungerar ändå offline i garaget.
    Byt CACHE-namnet bara om du vill tömma allt sparat och börja om. */
 
-const CACHE = 'traning-v8';
+const CACHE = 'traning-v9';
 const NETWORK_TIMEOUT_MS = 3000;
 const ASSETS = [
   './',
   './index.html',
   './style.css',
   './figures.js',
+  './fonts/anton.woff2',
   './app.js',
   './manifest.webmanifest',
   './icons/icon-180.png',

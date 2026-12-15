@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#0a1324">
   <meta name="mobile-web-app-capable" content="yes">
@@ -29,11 +29,13 @@
       </button>
     </header>
 
+    <h1 class="home-hero" aria-hidden="true">Dags att <em>köra.</em></h1>
+
     <section id="dash" class="dash" aria-label="Översikt"></section>
 
     <div class="start-bar">
       <button id="start" type="button" class="start-main">
-        <span class="sm-title">Starta</span>
+        <span class="sm-title"><svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.5h6.5L9 22l10-12.5h-6.6L13.5 2Z"/></svg>Starta</span>
         <span id="home-summary" class="sm-sub"></span>
       </button>
       <button id="pass-picker" type="button" class="start-pick" aria-haspopup="dialog" aria-label="Välj pass">
@@ -175,6 +177,11 @@
       <h1>Inställningar</h1>
       <button id="close-global" class="pill-btn small">Klar</button>
     </header>
+
+    <section class="group">
+      <h2>Utseende</h2>
+      <div id="theme-settings" class="card"></div>
+    </section>
 
     <section class="group">
       <h2>Mål</h2>

@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-15f';
+const APP_VERSION = '2026-12-15h';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -151,6 +151,7 @@ function cleanConfig(raw) {
     prep: clampInt(o.prep, 0, LIMITS.prep, 5),
     sound: ['on', 'always', 'off'].includes(o.sound) ? o.sound : 'on',
     weekGoal: clampInt(o.weekGoal, 1, 7, 1), // pass per vecka för streaken
+    theme: o.theme === 'rebel' ? 'rebel' : 'neon',
   };
 }
 
@@ -594,7 +595,9 @@ function renderDash() {
     );
     return;
   }
-  dash.replaceChildren(...[weekCard(), passCard(), config.passes.length > 1 ? lastCard() : null].filter(Boolean));
+  const pc = passCard();
+  pc.classList.add('dc-pass');
+  dash.replaceChildren(...[weekCard(), pc, config.passes.length > 1 ? lastCard() : null].filter(Boolean));
 }
 
 /* ---------- Gemensamt för båda passtyperna ---------- */
@@ -1465,6 +1468,12 @@ function renderGeneral() {
 
 // Globala inställningar – gäller alla pass.
 function renderGlobal() {
+  $('theme-settings').replaceChildren(
+    el('div', { class: 'field' },
+      el('span', { text: 'Tema' }),
+      segmented([['neon', 'Neon'], ['rebel', 'Rebel']], () => config.theme, (v) => { config.theme = v; applyTheme(); }),
+    ),
+  );
   $('goal-settings').replaceChildren(
     el('div', { class: 'field' },
       el('span', { text: 'Pass per vecka' }),
@@ -1592,7 +1601,15 @@ function migrateOldResults() {
   } catch { /* ignorera */ }
 }
 
+// Tema: 'neon' (mörkblå + grön) eller 'rebel' (90-tal/skate, grovt och grönt).
+const THEME_BG = { neon: '#0a1324', rebel: '#141414' };
+function applyTheme() {
+  document.documentElement.dataset.theme = config.theme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_BG[config.theme]);
+}
+
 function init() {
+  applyTheme();
   migrateOldResults();
   $('app-version').textContent = `Version ${APP_VERSION}`;
   Figures.mount($('run-figure'));
