@@ -408,3 +408,15 @@ body::before {
 .po-check { color: var(--accent); font-size: 20px; font-weight: 700; width: 20px; text-align: center; flex: none; }
 .pass-option.active .po-name { color: var(--accent); }
 .sheet-btn.accent { color: var(--accent); border-radius: 14px; }
+
+/* ---------- Pass + penna på startskärmen ---------- */
+.edit-pass { flex: none; width: 52px; height: 52px; background: var(--surface); border: 1px solid var(--line); color: var(--text); }
+.edit-pass svg { width: 22px; height: 22px; }
+
+/* ---------- Passlistan: bock vänster, penna höger ---------- */
+.pass-option { padding: 0; gap: 0; }
+.po-select { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 14px 4px 14px 14px; text-align: left; }
+.po-select .po-check { width: 22px; }
+.po-edit { flex: none; width: 52px; height: 52px; margin-right: 4px; color: var(--muted); border-radius: 12px; }
+.po-edit svg { width: 20px; height: 20px; }
+.po-edit:active { background: var(--line); color: var(--text); }

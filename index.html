@@ -22,7 +22,7 @@
 
   <!-- START -->
   <main id="view-home" class="view home">
-    <button id="open-settings" class="icon-btn corner" aria-label="Inställningar">
+    <button id="open-settings" class="icon-btn corner" aria-label="Inställningar för appen">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
     </button>
     <button id="start" class="start-btn">Starta</button>
@@ -155,8 +155,17 @@
       </section>
     </div>
 
+  </main>
+
+  <!-- GLOBALA INSTÄLLNINGAR (kugghjulet på startskärmen) -->
+  <main id="view-global" class="view settings" hidden>
+    <header class="settings-top">
+      <h1>Inställningar</h1>
+      <button id="close-global" class="pill-btn small">Klar</button>
+    </header>
+
     <section class="group">
-      <h2>Allmänt – gäller alla pass</h2>
+      <h2>Under passet</h2>
       <div id="general" class="card"></div>
     </section>
 
@@ -193,7 +202,6 @@
       <div class="sheet-actions">
         <button id="clear-history" type="button" class="sheet-btn danger">Rensa resultat för det här passet</button>
       </div>
-      <button type="button" class="sheet-btn cancel" data-close>Stäng</button>
     </div>
   </div>
 
@@ -205,7 +213,6 @@
       <h2 id="sheet-passes-title" class="sheet-title">Välj pass</h2>
       <div id="pass-list" class="sheet-actions pass-list"></div>
       <button id="new-pass" type="button" class="sheet-btn accent">+ Nytt pass</button>
-      <button type="button" class="sheet-btn cancel" data-close>Stäng</button>
     </div>
   </div>
 
@@ -225,7 +232,6 @@
           <span class="po-sub">Uppvärmning, set, reps eller tid och vila.</span>
         </button>
       </div>
-      <button type="button" class="sheet-btn cancel" data-close>Avbryt</button>
     </div>
   </div>
 
@@ -239,7 +245,6 @@
         <button id="duplicate-pass" type="button" class="sheet-btn">Duplicera pass</button>
         <button id="delete-pass" type="button" class="sheet-btn danger">Ta bort pass</button>
       </div>
-      <button type="button" class="sheet-btn cancel" data-close>Stäng</button>
     </div>
   </div>
 

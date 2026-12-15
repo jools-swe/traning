@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-14n';
+const APP_VERSION = '2026-12-15c';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -395,7 +395,7 @@ function allowSleep() {
 
 /* ---------- Vyer ---------- */
 
-const views = ['home', 'run', 'done', 'settings', 'exercises'];
+const views = ['home', 'run', 'done', 'settings', 'exercises', 'global'];
 function show(name) {
   for (const v of views) $(`view-${v}`).hidden = v !== name;
   window.scrollTo(0, 0);
@@ -1107,16 +1107,25 @@ function setupSheets() {
 
 /* ---------- Pass: välja, skapa, duplicera, ta bort ---------- */
 
+const PEN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="M13.5 6.5l4 4"/></svg>';
+
+// Passlistan: bock till vänster på det valda, penna till höger för att redigera.
 function renderPassList() {
   $('pass-list').replaceChildren(...config.passes.map((p) => {
     const active = p.id === config.activeId;
-    return el('button', { type: 'button', class: `pass-option${active ? ' active' : ''}`, 'aria-pressed': String(active),
-      onclick: () => { config.activeId = p.id; persist(); closeSheet(); renderHome(); } },
-      el('span', { class: 'po-text' },
-        el('span', { class: 'po-name', text: p.name }),
-        el('span', { class: 'po-sub', text: passSummary(p) }),
+    const pen = el('button', { type: 'button', class: 'icon-btn po-edit', 'aria-label': `Redigera ${p.name}`,
+      onclick: () => { config.activeId = p.id; persist(); closeSheet(); renderHome(); setTimeout(() => openPassSettings(), 230); } });
+    pen.innerHTML = PEN_SVG; // fast, egen SVG-sträng – ingen användardata
+    return el('div', { class: `pass-option${active ? ' active' : ''}` },
+      el('button', { type: 'button', class: 'po-select', 'aria-pressed': String(active),
+        onclick: () => { config.activeId = p.id; persist(); closeSheet(); renderHome(); } },
+        el('span', { class: 'po-check', 'aria-hidden': 'true', text: active ? '✓' : '' }),
+        el('span', { class: 'po-text' },
+          el('span', { class: 'po-name', text: p.name }),
+          el('span', { class: 'po-sub', text: passSummary(p) }),
+        ),
       ),
-      el('span', { class: 'po-check', text: active ? '✓' : '' }),
+      pen,
     );
   }));
 }
@@ -1254,6 +1263,10 @@ function renderGeneral() {
       numField('Vila mellan övningar (sek)', () => p.restBetween, (v) => { p.restBetween = v; }, { min: 0, max: LIMITS.rest }),
     );
   }
+}
+
+// Globala inställningar – gäller alla pass.
+function renderGlobal() {
   $('general').replaceChildren(
     numField('Nedräkning före start / tidsövning (sek)', () => config.prep, (v) => { config.prep = v; }, { min: 0, max: LIMITS.prep }),
     el('div', { class: 'field' },
@@ -1379,7 +1392,8 @@ function init() {
   $('app-version').textContent = `Version ${APP_VERSION}`;
   Figures.mount($('run-figure'));
   $('start').addEventListener('click', startWorkout);
-  $('open-settings').addEventListener('click', () => openPassSettings());
+  $('open-settings').addEventListener('click', () => { renderGlobal(); show('global'); });
+  $('close-global').addEventListener('click', () => { saveConfig(); renderHome(); show('home'); });
   $('close-settings').addEventListener('click', () => { saveConfig(); renderHome(); show('home'); });
   $('done-close').addEventListener('click', () => { renderHome(); show('home'); });
   $('done-discard').addEventListener('click', () => {
