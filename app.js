@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-15c';
+const APP_VERSION = '2026-12-15d';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -59,6 +59,7 @@ const DEFAULT_CONFIG = {
   ],
   prep: 5,
   sound: 'on', // 'on' | 'always' | 'off'
+  weekGoal: 1,
 };
 
 /* ---------- Validering (vid laddning och import) ---------- */
@@ -149,6 +150,7 @@ function cleanConfig(raw) {
     passes,
     prep: clampInt(o.prep, 0, LIMITS.prep, 5),
     sound: ['on', 'always', 'off'].includes(o.sound) ? o.sound : 'on',
+    weekGoal: clampInt(o.weekGoal, 1, 7, 1), // pass per vecka för streaken
   };
 }
 
@@ -414,17 +416,185 @@ function passSummary(p) {
 
 function renderHome() {
   const p = activePass();
-  $('pass-name').textContent = p.name;
-  $('home-summary').textContent = passSummary(p);
-  if (p.type === 'amrap') {
-    const ok = amrapNames(p).length > 0;
-    const best = bestFor(currentSetup());
-    $('start').disabled = !ok;
-    $('home-record').textContent = ok && best ? `Rekord: ${fmtScore(best)}` : '';
-  } else {
-    $('start').disabled = !buildQueue(p, config.prep).some((st) => st.kind === 'work');
-    $('home-record').textContent = '';
+  const ok = p.type === 'amrap' ? amrapNames(p).length > 0 : buildQueue(p, config.prep).some((st) => st.kind === 'work');
+  $('start').disabled = !ok;
+  $('home-summary').textContent = joinDot(p.name, ok ? shortSummary(p) : 'inga övningar än');
+  const d = new Date().toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('home-date').textContent = d.charAt(0).toUpperCase() + d.slice(1);
+  renderDash();
+}
+
+function shortSummary(p) {
+  if (p.type === 'amrap') return joinDot(`${p.minutes} min`, fmtKg(p.weight));
+  const steps = buildQueue(p, config.prep);
+  return `ca ${Math.max(1, Math.round(estimateSeconds(steps) / 60))} min`;
+}
+
+/* ---------- Dashboard ---------- */
+
+const DAY_MS = 86_400_000;
+const WEEKDAYS = ['M', 'T', 'O', 'T', 'F', 'L', 'S'];
+
+// Måndag 00:00 lokal tid för veckan som innehåller datumet.
+function weekStart(date) {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d;
+}
+const dayKey = (date) => { const d = new Date(date); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
+
+// Veckor i rad där målet nåddes. Innevarande vecka bryter inte streaken förrän den är slut.
+function weekStreak() {
+  const goal = config.weekGoal;
+  const counts = new Map();
+  for (const h of history) {
+    const k = weekStart(h.d).getTime();
+    counts.set(k, (counts.get(k) || 0) + 1);
   }
+  const thisWeek = weekStart(new Date());
+  const thisCount = counts.get(thisWeek.getTime()) || 0;
+  let streak = 0;
+  const w = new Date(thisWeek);
+  if (thisCount < goal) w.setDate(w.getDate() - 7);
+  while ((counts.get(w.getTime()) || 0) >= goal) {
+    streak += 1;
+    w.setDate(w.getDate() - 7);
+  }
+  return { streak, thisCount, goal };
+}
+
+function relDay(iso) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const d = new Date(iso); d.setHours(0, 0, 0, 0);
+  const diff = Math.round((today - d) / DAY_MS);
+  if (diff === 0) return 'Idag';
+  if (diff === 1) return 'I går';
+  if (diff < 7) { const w = d.toLocaleDateString('sv-SE', { weekday: 'long' }); return w.charAt(0).toUpperCase() + w.slice(1); }
+  return fmtDate(iso);
+}
+
+const fmtMin = (sec) => `${Math.max(1, Math.round(sec / 60))} min`;
+const resultText = (h) => (h.kind === 'sets' ? joinDot(fmtMin(h.dur), `${h.sets} set`) : joinDot(fmtScore(h), fmtKg(h.kg)));
+
+function dashCard(title, right, ...body) {
+  return el('article', { class: 'dash-card' },
+    el('header', { class: 'dc-head' }, el('h2', { text: title }), right ? el('span', { class: 'dc-right', text: right }) : null),
+    ...body,
+  );
+}
+
+function weekCard() {
+  const { streak, thisCount, goal } = weekStreak();
+  const start = weekStart(new Date());
+  const trained = new Set(history.map((h) => dayKey(h.d)));
+  const todayKey = dayKey(new Date());
+  const dots = WEEKDAYS.map((label, i) => {
+    const day = new Date(start); day.setDate(start.getDate() + i);
+    const k = dayKey(day);
+    return el('div', { class: 'wd' },
+      el('span', { class: `wd-dot${trained.has(k) ? ' done' : ''}${k === todayKey ? ' today' : ''}` }),
+      el('span', { class: 'wd-label', text: label }),
+    );
+  });
+  const left = Math.max(0, goal - thisCount);
+  let line;
+  if (streak > 0) line = joinDot(`${streak} ${streak === 1 ? 'vecka' : 'veckor'} i rad`, left > 0 && `${left} pass kvar den här veckan`);
+  else line = left > 0 ? `Kör ${left} pass den här veckan för att starta en streak` : 'Veckans mål klart!';
+  return dashCard('Den här veckan', `${thisCount}/${goal} pass`,
+    el('div', { class: 'week-dots' }, ...dots),
+    el('p', { class: `dc-line${streak > 0 ? ' accent' : ''}`, text: line }),
+  );
+}
+
+// Liten kurva: senaste resultaten för passet på samma tid (alla vikter). Nuvarande upplägg i grönt.
+function sparkline(points) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const W = 300, H = 56, pad = 6;
+  const vals = points.map((p) => p.v);
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const x = (i) => pad + (i * (W - 2 * pad)) / (points.length - 1);
+  const y = (v) => (max === min ? H / 2 : H - pad - ((v - min) * (H - 2 * pad)) / (max - min));
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('class', 'spark');
+  svg.setAttribute('aria-hidden', 'true');
+  const line = document.createElementNS(NS, 'polyline');
+  line.setAttribute('points', points.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' '));
+  line.setAttribute('class', 'spark-line');
+  svg.append(line);
+  points.forEach((p, i) => {
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', x(i).toFixed(1)); c.setAttribute('cy', y(p.v).toFixed(1)); c.setAttribute('r', '3.5');
+    c.setAttribute('class', p.current ? 'spark-dot' : 'spark-dot other');
+    svg.append(c);
+  });
+  return svg;
+}
+
+function passCard() {
+  const p = activePass();
+  const mine = passHistory(p);
+  if (p.type === 'amrap') {
+    const best = bestFor(currentSetup());
+    const sameTime = mine.filter((h) => h.kind !== 'sets' && h.min === p.minutes);
+    const last = sameTime[sameTime.length - 1];
+    const recent = sameTime.slice(-10).map((h) => ({ v: h.r + h.x / Math.max(1, h.n), current: sameSetup(h, currentSetup(h.min)) }));
+    return dashCard(p.name, `${p.minutes} min`,
+      el('div', { class: 'dc-stats' },
+        el('div', { class: 'stat' },
+          el('span', { class: 'stat-label', text: 'Rekord' }),
+          el('span', { class: 'stat-value' }, best ? String(best.r) : '–', best && best.x ? el('small', { text: ` + ${best.x}` }) : null),
+          el('span', { class: 'stat-sub', text: best ? joinDot(best.r === 1 ? 'runda' : 'rundor', fmtKg(best.kg)) : 'inget än' }),
+        ),
+        el('div', { class: 'stat' },
+          el('span', { class: 'stat-label', text: 'Senast' }),
+          el('span', { class: 'stat-value' }, last ? String(last.r) : '–', last && last.x ? el('small', { text: ` + ${last.x}` }) : null),
+          el('span', { class: 'stat-sub', text: last ? joinDot(relDay(last.d), fmtKg(last.kg)) : 'inget än' }),
+        ),
+      ),
+      recent.length >= 2 ? sparkline(recent) : null,
+    );
+  }
+  const sets = mine.filter((h) => h.kind === 'sets');
+  const last = sets[sets.length - 1];
+  const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
+  const thisMonth = sets.filter((h) => new Date(h.d) >= monthStart).length;
+  return dashCard(p.name, 'Set & reps',
+    el('div', { class: 'dc-stats' },
+      el('div', { class: 'stat' },
+        el('span', { class: 'stat-label', text: 'Senast' }),
+        el('span', { class: 'stat-value' }, last ? String(Math.max(1, Math.round(last.dur / 60))) : '–', last ? el('small', { text: ' min' }) : null),
+        el('span', { class: 'stat-sub', text: last ? joinDot(relDay(last.d), `${last.sets} set`) : 'inget än' }),
+      ),
+      el('div', { class: 'stat' },
+        el('span', { class: 'stat-label', text: 'Den här månaden' }),
+        el('span', { class: 'stat-value', text: String(thisMonth) }),
+        el('span', { class: 'stat-sub', text: 'pass' }),
+      ),
+    ),
+  );
+}
+
+function lastCard() {
+  const last = history.reduce((a, h) => (!a || h.d > a.d ? h : a), null);
+  if (!last) return null;
+  const p = config.passes.find((x) => x.id === last.pid);
+  return dashCard('Senaste pass', null,
+    el('p', { class: 'dc-line', text: joinDot(relDay(last.d), p ? p.name : 'Borttaget pass', resultText(last)) }),
+  );
+}
+
+function renderDash() {
+  const dash = $('dash');
+  if (!history.length) {
+    dash.replaceChildren(
+      weekCard(),
+      dashCard('Välkommen', null, el('p', { class: 'dc-line', text: 'Välj pass med pilen nere till höger och tryck Starta. Här ser du sedan din vecka, rekord och hur det går över tid.' })),
+    );
+    return;
+  }
+  dash.replaceChildren(...[weekCard(), passCard(), config.passes.length > 1 ? lastCard() : null].filter(Boolean));
 }
 
 /* ---------- Gemensamt för båda passtyperna ---------- */
@@ -1267,6 +1437,13 @@ function renderGeneral() {
 
 // Globala inställningar – gäller alla pass.
 function renderGlobal() {
+  $('goal-settings').replaceChildren(
+    el('div', { class: 'field' },
+      el('span', { text: 'Pass per vecka' }),
+      segmented([1, 2, 3, 4, 5, 6, 7].map((n) => [n, String(n)]), () => config.weekGoal, (v) => { config.weekGoal = v; }),
+    ),
+    el('p', { class: 'muted small', text: 'Streaken räknar veckor (mån–sön) där du nått målet.' }),
+  );
   $('general').replaceChildren(
     numField('Nedräkning före start / tidsövning (sek)', () => config.prep, (v) => { config.prep = v; }, { min: 0, max: LIMITS.prep }),
     el('div', { class: 'field' },

@@ -20,18 +20,25 @@
 </head>
 <body>
 
-  <!-- START -->
+  <!-- START: dashboard + Starta-knapp -->
   <main id="view-home" class="view home">
-    <button id="open-settings" class="icon-btn corner" aria-label="Inställningar för appen">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
-    </button>
-    <button id="start" class="start-btn">Starta</button>
-    <div class="home-info">
-      <button id="pass-picker" type="button" class="pass-picker" aria-haspopup="dialog">
-        <span class="pp-name"><span id="pass-name"></span><svg class="pp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></span>
-        <span id="home-summary" class="pp-sub"></span>
+    <header class="home-top">
+      <p id="home-date" class="home-date"></p>
+      <button id="open-settings" class="icon-btn" aria-label="Inställningar för appen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
       </button>
-      <p id="home-record" class="muted record"></p>
+    </header>
+
+    <section id="dash" class="dash" aria-label="Översikt"></section>
+
+    <div class="start-bar">
+      <button id="start" type="button" class="start-main">
+        <span class="sm-title">Starta</span>
+        <span id="home-summary" class="sm-sub"></span>
+      </button>
+      <button id="pass-picker" type="button" class="start-pick" aria-haspopup="dialog" aria-label="Välj pass">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+      </button>
     </div>
   </main>
 
@@ -163,6 +170,11 @@
       <h1>Inställningar</h1>
       <button id="close-global" class="pill-btn small">Klar</button>
     </header>
+
+    <section class="group">
+      <h2>Mål</h2>
+      <div id="goal-settings" class="card"></div>
+    </section>
 
     <section class="group">
       <h2>Under passet</h2>
