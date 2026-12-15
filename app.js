@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-15x';
+const APP_VERSION = '2026-12-15y';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -52,14 +52,16 @@ const LEGACY_SETS_ID = 'p-sets';
           | { id, name, type: 'sets', warmup: [övning], exercises: [övning], restBetween }
    history = [{ pid, … }]  – varje resultat hör till ett pass via pid. */
 const DEFAULT_CONFIG = {
-  activeId: LEGACY_AMRAP_ID,
-  passes: [
-    { id: LEGACY_AMRAP_ID, name: 'KB-komplex', type: 'amrap', ...DEFAULT_AMRAP },
-    { id: LEGACY_SETS_ID, name: 'Styrka', type: 'sets', ...DEFAULT_SETS },
-  ],
+  activeId: null,
+  passes: [], // ny användare börjar utan pass – Starta blir "Lägg till pass"
   prep: 5,
   sound: 'on', // 'on' | 'always' | 'off'
   weekGoal: 1,
+};
+
+// Mallar som går att välja när man skapar ett pass.
+const TEMPLATES = {
+  kb: { name: 'KB-komplex', type: 'amrap', ...DEFAULT_AMRAP },
 };
 
 /* ---------- Validering (vid laddning och import) ---------- */
@@ -144,9 +146,8 @@ function cleanConfig(raw) {
   }
   const seen = new Set();
   passes = passes.filter((p) => !seen.has(p.id) && seen.add(p.id));
-  if (!passes.length) passes = DEFAULT_CONFIG.passes.map(cleanPass);
   return {
-    activeId: passes.some((p) => p.id === activeId) ? activeId : passes[0].id,
+    activeId: passes.some((p) => p.id === activeId) ? activeId : (passes[0]?.id ?? null),
     passes,
     prep: clampInt(o.prep, 0, LIMITS.prep, 5),
     sound: ['on', 'always', 'off'].includes(o.sound) ? o.sound : 'on',
@@ -241,8 +242,8 @@ const better = (a, b) => !b || a.r > b.r || (a.r === b.r && a.x > b.x);
 
 const normList = (names) => names.map((n) => n.trim().toLowerCase()).sort().join('\n');
 
-const activePass = () => config.passes.find((p) => p.id === config.activeId) || config.passes[0];
-const passHistory = (p = activePass()) => history.filter((h) => h.pid === p.id);
+const activePass = () => config.passes.find((p) => p.id === config.activeId) || config.passes[0] || null;
+const passHistory = (p = activePass()) => (p ? history.filter((h) => h.pid === p.id) : []);
 
 function currentSetup(minutes, p = activePass()) {
   return { pid: p.id, min: minutes ?? p.minutes, kg: p.weight, reps: p.reps, ex: amrapNames(p) };
@@ -416,6 +417,12 @@ function passSummary(p) {
 /* ---------- Peppkommentar (på skoj) ---------- */
 
 const PEP = {
+  newUser: [
+    'Välkommen. Nu finns inga ursäkter kvar.',
+    'Ny här? Skapa ett pass innan du hittar på en ursäkt.',
+    'Steg ett: lägg till ett pass. Steg två: svettas.',
+    'Appen är tom. Precis som din träningsdagbok.',
+  ],
   any: [
     'Dags att kötta, svagis!',
     'Fan, du ser ut att vara 60.',
@@ -453,6 +460,7 @@ function pickPep() {
   const last = history.reduce((a, h) => (!a || h.d > a ? h.d : a), null);
   const daysSince = last ? Math.floor((Date.now() - new Date(last).getTime()) / DAY_MS) : null;
   let pool = PEP.any;
+  if (!config.passes.length) return PEP.newUser[Math.floor(Math.random() * PEP.newUser.length)];
   if (last && dayKey(last) === today) pool = PEP.doneToday;
   else if (daysSince !== null && daysSince >= 7) pool = PEP.longAgo;
   else if (new Date().getMonth() === 11) pool = [...PEP.any, ...PEP.december, ...PEP.december];
@@ -465,12 +473,26 @@ function renderHome() {
   const p = activePass();
   if (!pepText) pepText = pickPep();
   $('home-pep').textContent = pepText;
-  const ok = p.type === 'amrap' ? amrapNames(p).length > 0 : buildQueue(p, config.prep).some((st) => st.kind === 'work');
-  $('start').disabled = !ok;
-  $('home-summary').textContent = joinDot(p.name, ok ? shortSummary(p) : 'inga övningar än');
   const d = new Date().toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
   $('home-date').textContent = d.charAt(0).toUpperCase() + d.slice(1);
+  // Inga pass ännu: Starta blir "Lägg till pass"
+  const empty = !p;
+  document.querySelector('.start-bar').classList.toggle('is-empty', empty);
+  $('pass-picker').hidden = empty;
+  $('start-title').textContent = empty ? 'Lägg till pass' : 'Starta';
+  if (empty) {
+    $('start').disabled = false;
+    $('home-summary').textContent = 'Skapa ditt första pass';
+    return;
+  }
+  // Pass utan övningar: Starta blir "Lägg till övningar" och öppnar redigeringen
+  const ok = passReady(p);
+  $('start').disabled = false;
+  $('start-title').textContent = ok ? 'Starta' : 'Lägg till övningar';
+  $('home-summary').textContent = joinDot(p.name, ok ? shortSummary(p) : 'inga övningar än');
 }
+
+const passReady = (p) => (p.type === 'amrap' ? amrapNames(p).length > 0 : buildQueue(p, config.prep).some((st) => st.kind === 'work'));
 
 function shortSummary(p) {
   if (p.type === 'amrap') return joinDot(`${p.minutes} min`, fmtKg(p.weight));
@@ -578,7 +600,7 @@ function recordsCard() {
       main,
     );
   });
-  return dashCard('Rekord', null, el('div', { class: 'rec-list' }, ...rows));
+  return dashCard('Rekord', null, rows.length ? el('div', { class: 'rec-list' }, ...rows) : el('p', { class: 'dc-line muted', text: 'Inga pass än.' }));
 }
 
 function lastCard() {
@@ -656,7 +678,10 @@ function showDone({ score = '', summary = '', badge = '', result = null, aborted
 }
 
 function startWorkout() {
-  if (activePass().type === 'amrap') startAmrap();
+  const p = activePass();
+  if (!p) { openSheet('sheet-new'); return; }
+  if (!passReady(p)) { openPassSettings(); return; }
+  if (p.type === 'amrap') startAmrap();
   else startCustom();
 }
 
@@ -1289,6 +1314,7 @@ function setupSheets() {
   $('pass-picker').addEventListener('click', () => { renderPassList(); openSheet('sheet-passes'); });
   $('new-pass').addEventListener('click', () => { closeSheet(); setTimeout(() => openSheet('sheet-new'), 230); });
   for (const b of document.querySelectorAll('[data-new-type]')) b.addEventListener('click', () => createPass(b.dataset.newType));
+  for (const b of document.querySelectorAll('[data-template]')) b.addEventListener('click', () => createFromTemplate(b.dataset.template));
 
   // Passets meny (kugghjulet i rubriken)
   $('pass-menu').addEventListener('click', () => openSheet('sheet-pass'));
@@ -1332,12 +1358,24 @@ function createPass(type) {
   const p = type === 'sets'
     ? cleanPass({ id: newId(), name: 'Nytt pass', type: 'sets', warmup: [], exercises: [], restBetween: 120 })
     : cleanPass({ id: newId(), name: 'Nytt AMRAP', type: 'amrap', minutes: 20, weight: null, reps: 10, exercises: [] });
+  addPass(p, { focusName: true });
+}
+
+function createFromTemplate(key) {
+  if (config.passes.length >= LIMITS.passes) { alert('Max antal pass nått.'); return; }
+  const t = TEMPLATES[key];
+  if (!t) return;
+  addPass(cleanPass({ ...JSON.parse(JSON.stringify(t)), id: newId() }), { focusName: false });
+}
+
+function addPass(p, { focusName }) {
   config.passes.push(p);
   config.activeId = p.id;
   persist();
+  pepText = null;
   closeSheet();
   renderHome();
-  openPassSettings({ focusName: true });
+  setTimeout(() => openPassSettings({ focusName }), 230);
 }
 
 function duplicatePass() {
@@ -1353,12 +1391,12 @@ function duplicatePass() {
 
 function deletePass() {
   const p = activePass();
-  if (config.passes.length <= 1) { alert('Du måste ha minst ett pass.'); return; }
   const n = passHistory(p).length;
   if (!confirm(`Ta bort ${p.name}?${n ? ` Passets ${n} sparade resultat raderas också.` : ''}`)) return;
   config.passes = config.passes.filter((x) => x !== p);
-  config.activeId = config.passes[0].id;
+  config.activeId = config.passes[0]?.id ?? null;
   history = history.filter((h) => h.pid !== p.id);
+  pepText = null;
   persist();
   saveHistory();
   closeSheet();

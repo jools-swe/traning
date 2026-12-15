@@ -505,3 +505,12 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
   .eye > span, .banner.pulse { animation: none; }
   .sheet, .sheet-backdrop { transition: none; }
 }
+
+/* Ny användare: Starta blir "Lägg till pass" */
+.ico-plus { display: none; }
+.sm-arrow .ico-plus { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+.start-bar.is-empty { grid-template-columns: 1fr; }
+.start-bar.is-empty .start-main { border-radius: 18px; }
+.start-bar.is-empty .ico-bolt { display: none; }
+.start-bar.is-empty .ico-plus { display: block; }
+.sheet-subtitle { margin-top: 8px; }

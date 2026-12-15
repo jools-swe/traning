@@ -26,6 +26,12 @@ fonts/                 Space Grotesk (appens typsnitt, SIL Open Font License)
 
 ---
 
+## Dela appen med någon
+
+Skicka adressen, https://jools-swe.github.io/traning/. Mottagaren öppnar den i Safari och väljer Dela → Lägg till på hemskärmen. Hen börjar med en tom app och skapar sina egna pass, antingen från grunden eller från mallen KB-komplex. All data ligger i respektive telefon, så ingen ser någon annans pass eller resultat.
+
+---
+
 ## 1. Engångsfix: git och GitHub
 
 **Installera git** (Mac): `xcode-select --install` i Terminal. På Windows installerar du från git-scm.com.
