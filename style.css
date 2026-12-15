@@ -577,6 +577,7 @@ html.modal-open body::before { display: none; }
   grid-template-rows: auto auto auto auto 1fr; overflow: hidden;
 }
 .picker-head { position: relative; display: grid; place-items: center; min-height: 36px; }
+.picker-head .sheet-title { padding: 0 84px; text-align: center; }
 .picker-head .pill-btn { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
 .picker-search {
   width: 100%; padding: 13px 16px; border-radius: 14px;

@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-17e';
+const APP_VERSION = '2026-12-17f';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -1814,8 +1814,9 @@ function openPicker(opts) {
   picker = { added: 0, ...opts };
   $('picker-title').textContent = opts.title;
   $('picker-search').value = '';
-  $('picker-done').hidden = !opts.multi;
-  $('picker-done').textContent = 'Klar';
+  // Bladet täcker nästan hela skärmen, så det behöver alltid en knapp för att stängas
+  $('picker-done').hidden = false;
+  $('picker-done').textContent = opts.multi ? 'Klar' : 'Stäng';
   renderPickerFilters();
   renderPicker();
   openSheet('sheet-picker');
