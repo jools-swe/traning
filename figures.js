@@ -23,17 +23,17 @@ const Figures = (() => {
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   // Återkommande ställningar
-  const STAND = { P: [98, 98], F: [100, 180], t: 0, arm: [0, 0] };
-  const HINGE = { P: [76, 110], F: [108, 180], t: 68, arm: [0, 0] };
-  const RACK = { P: [98, 98], F: [100, 180], t: 0, arm: [22, 160] };
-  const OVERHEAD = { P: [98, 98], F: [100, 180], t: 0, arm: [176, 178] };
+  const STAND = { P: [98, 96], F: [100, 180], t: 0, arm: [0, 0] };
+  const HINGE = { P: [76, 114], F: [108, 180], t: 62, arm: [0, 0] };
+  const RACK = { P: [98, 96], F: [100, 180], t: 0, arm: [22, 160] };
+  const OVERHEAD = { P: [98, 96], F: [100, 180], t: 0, arm: [176, 178] };
   const PLANK = { P: [116, 145], F: [40, 180], t: 65, wr: [0, 58] };      // händer i golvet
   const BENCH = [[44, 146, 150, 146], [56, 146, 56, 186], [138, 146, 138, 186]];
   const BOX = [[118, 140, 178, 140], [118, 140, 118, 186], [178, 140, 178, 186]];
   const with_ = (base, extra) => ({ ...base, ...extra });
   // Framifrån: båda armar och ben lika tydliga, knäna böjs utåt, inga tår
   const FRONT = { front: true, toe: false, kd: -1, kd2: 1 };
-  const STANCE = { P: [105, 98], F: [114, 180], F2: [96, 180], t: 0 };
+  const STANCE = { P: [105, 97], F: [114, 180], F2: [96, 180], t: 0 };
 
   const DEFS = {
     // --- Kettlebell och stående ---
@@ -43,9 +43,9 @@ const Figures = (() => {
     squat: { period: 2800, kb: 'down',
       A: { P: [98, 98], F: [106, 180], t: 4, arm: [25, 160] },
       B: { P: [72, 146], F: [106, 180], t: 30, arm: [45, 175] } },
-    backsquat: { period: 3000, gear: 'bar',
-      A: { P: [98, 98], F: [106, 180], t: 6, arm: [-70, 120] },
-      B: { P: [70, 146], F: [106, 180], t: 38, arm: [-60, 140] } },
+    backsquat: { period: 3000, gear: 'bar', offPlane: true,
+      A: { P: [98, 97], F: [106, 180], t: 6, arm: [-35, 160] },
+      B: { P: [70, 146], F: [106, 180], t: 38, arm: [-10, 185] } },
     airsquat: { period: 2600, gear: 'none',
       A: { P: [98, 98], F: [106, 180], t: 4, arm: [10, 10] },
       B: { P: [72, 146], F: [106, 180], t: 30, arm: [92, 92] } },
@@ -65,8 +65,8 @@ const Figures = (() => {
       A: { P: [110.4, 134.3], F: [40, 180], t: 57, wr: [-4.6, 55.7] },
       B: { P: [110.4, 134.3], F: [40, 180], t: 57, wr: [-28, 26] } },
     curl: { period: 2400, kb: 'arm',
-      A: { P: [98, 98], F: [100, 180], t: 0, arm: [8, 10] },
-      B: { P: [98, 98], F: [100, 180], t: 0, arm: [8, 150] } },
+      A: { P: [98, 96], F: [100, 180], t: 0, arm: [8, 10] },
+      B: { P: [98, 96], F: [100, 180], t: 0, arm: [8, 150] } },
     swing: { period: 1700, kb: 'arm',
       A: { P: [76, 108], F: [108, 180], t: 62, arm: [-18, -22] },
       B: { P: [96, 98], F: [108, 180], t: -4, arm: [88, 90] } },
@@ -74,7 +74,7 @@ const Figures = (() => {
       A: { P: [72, 146], F: [106, 180], t: 28, arm: [55, 165] },
       B: { P: [98, 98], F: [106, 180], t: 2, arm: [176, 178] } },
     deadlift: { period: 2800, kb: 'down',
-      A: HINGE,
+      A: { P: [80, 128], F: [106, 180], t: 50, arm: [0, 0] },
       B: STAND },
     clean: { period: 2000, kb: 'down',
       A: HINGE,
@@ -87,16 +87,16 @@ const Figures = (() => {
       B: OVERHEAD },
     highpull: { period: 2000, kb: 'down',
       A: HINGE,
-      B: { P: [98, 98], F: [100, 180], t: 0, arm: [-95, 80] } },
+      B: { P: [98, 96], F: [100, 180], t: 0, arm: [-95, 80] } },
     lateral: { period: 2400, kb: 'down', ...FRONT, both: true,
       A: { ...STANCE, arm: [12, 10], arm2: [-12, -10] },
       B: { ...STANCE, arm: [86, 88], arm2: [-86, -88] } },
     triceps: { period: 2400, kb: 'arm',
-      A: { P: [98, 98], F: [100, 180], t: 0, arm: [168, 176] },
-      B: { P: [98, 98], F: [100, 180], t: 0, arm: [160, 330] } },
+      A: { P: [98, 96], F: [100, 180], t: 0, arm: [168, 176] },
+      B: { P: [98, 96], F: [100, 180], t: 0, arm: [160, 330] } },
     halo: { period: 2800, kb: 'down', ...FRONT,
-      A: { ...STANCE, wr: [26, -34], wr2: [26, -34] },
-      B: { ...STANCE, wr: [-26, -34], wr2: [-26, -34] } },
+      A: { ...STANCE, wr: [24, -24], wr2: [24, -24] },
+      B: { ...STANCE, wr: [-24, -24], wr2: [-24, -24] } },
     windmill: { period: 3400, kb: 'arm', ...FRONT,
       A: { P: [105, 98], F: [134, 180], F2: [76, 180], t: 0, arm: [178, 180], arm2: [-14, -10] },
       B: { P: [116, 104], F: [134, 180], F2: [76, 180], t: -46, arm: [178, 180], arm2: [-40, -40] } },
@@ -108,9 +108,9 @@ const Figures = (() => {
       B: { P: [98, 98], F: [80, 180], t: 0, arm: [-2, -2], F2: [116, 180], arm2: [2, 2] } },
 
     // --- Skivstång liggande ---
-    bench: { period: 2600, gear: 'bar', kd: 1, props: BENCH,
-      A: { P: [70, 138], F: [34, 180], t: 90, arm: [180, 180] },
-      B: { P: [70, 138], F: [34, 180], t: 90, arm: [22, 178] } },
+    bench: { period: 2600, gear: 'bar', toe: false, offPlane: true, ad: 1, props: [[34, 146, 142, 146], [44, 146, 44, 186], [132, 146, 132, 186]],
+      A: { P: [116, 139], F: [168, 180], t: -90, wr: [6, -57] },
+      B: { P: [116, 139], F: [168, 180], t: -90, wr: [18, -9] } },
     hipthrust: { period: 2400, gear: 'none', toe: false, ad: -1, props: [[6, 150, 50, 150], [26, 150, 26, 186]],
       A: { P: [95, 172], F: [146, 180], t: -60, wr: [47, 24] },
       B: { P: [103, 146], F: [146, 180], t: -90, wr: [54, -2] } },
@@ -131,8 +131,8 @@ const Figures = (() => {
 
     // --- Kroppsvikt på golvet ---
     plank: { period: 3000, gear: 'none', toe: false,
-      A: PLANK,
-      B: with_(PLANK, { P: [116, 142] }) },
+      A: { P: [112, 162], F: [30, 180], t: 77.4, arm: [0, 90] },
+      B: { P: [112, 159], F: [30, 180], t: 76, arm: [0, 90] } },
     burpee: { period: 2000, gear: 'none',
       A: { P: [98, 94], F: [100, 176], t: 0, wr: [-2, -58] },
       B: PLANK },
@@ -140,17 +140,17 @@ const Figures = (() => {
       A: with_(PLANK, { F: [40, 180], F2: [118, 172] }),
       B: with_(PLANK, { F: [118, 172], F2: [40, 180] }) },
     situp: { period: 2600, gear: 'none', toe: false,
-      A: { P: [112, 174], F: [168, 178], t: -86, arm: [-150, 20] },
-      B: { P: [112, 174], F: [168, 178], t: -18, arm: [40, 160] } },
+      A: { P: [112, 174], F: [168, 178], t: -86, wr: [-14, 4] },
+      B: { P: [112, 174], F: [168, 178], t: -18, wr: [-9, -12] } },
     crunch: { period: 2000, gear: 'none', toe: false,
-      A: { P: [112, 174], F: [168, 178], t: -88, arm: [-160, 30] },
-      B: { P: [112, 174], F: [168, 178], t: -58, arm: [-120, 40] } },
+      A: { P: [112, 174], F: [168, 178], t: -88, wr: [-14, 4] },
+      B: { P: [112, 174], F: [168, 178], t: -58, wr: [-13, -6] } },
     legraise: { period: 2800, gear: 'none', toe: false,
       A: { P: [100, 176], F: [186, 176], t: -90, arm: [100, 100] },
       B: { P: [100, 176], F: [118, 94], t: -90, arm: [100, 100] } },
     twist: { period: 1600, kb: 'arm', toe: false,
-      A: { P: [96, 174], F: [158, 146], t: -32, arm: [60, 130] },
-      B: { P: [96, 174], F: [158, 146], t: -32, arm: [140, 60] } },
+      A: { P: [96, 174], F: [158, 146], t: -32, wr: [30, 38] },
+      B: { P: [96, 174], F: [158, 146], t: -32, wr: [36, 6] } },
     hollow: { period: 2800, gear: 'none', toe: false,
       A: { P: [100, 172], F: [182, 148], t: -74, arm: [-58, -58] },
       B: { P: [100, 174], F: [182, 156], t: -80, arm: [-68, -68] } },
@@ -250,6 +250,22 @@ const Figures = (() => {
   const rad = (d) => (d * Math.PI) / 180;
 
   // Två-leds-IK: rot A, mål C, längder l1/l2, s = böjriktning. Ger mellanled och ändpunkt.
+  // Anatomi (sidovy, figuren tittar åt höger i sin egen ram):
+  //  knä:      underbenet vrids mot lårets baksida      → kryss(lår, underben) > 0
+  //  armbåge:  underarmen vrids mot armens framsida     → kryss(överarm, underarm) < 0
+  // 'leg' / 'arm' väljer böjriktning efter det, ett tal tvingar en riktning (framifrån).
+  const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
+  function ikAnat(A, C, l1, l2, joint) {
+    if (typeof joint === 'number') return ik(A, C, l1, l2, joint);
+    const want = joint === 'leg' ? 1 : -1;
+    for (const s of [1, -1]) {
+      const r = ik(A, C, l1, l2, s);
+      const c = cross([r.mid[0] - A[0], r.mid[1] - A[1]], [r.end[0] - r.mid[0], r.end[1] - r.mid[1]]);
+      if (Math.sign(c) === want || Math.abs(c) < 1e-6) return r;
+    }
+    return ik(A, C, l1, l2, 1);
+  }
+
   function ik(A, C, l1, l2, s) {
     // s = 0: framifrån med knät mot betraktaren – rak, förkortad linje
     if (s === 0) return { mid: [(A[0] + C[0]) / 2, (A[1] + C[1]) / 2], end: C };
@@ -276,7 +292,7 @@ const Figures = (() => {
     const wkey = key === 'arm' ? 'wr' : 'wr2';
     if (!A[wkey]) return null;
     const wr = lerp2(A[wkey], B[wkey], k);
-    return ik(N, [N[0] + wr[0], N[1] + wr[1]], L.upper, L.fore, ad);
+    return ikAnat(N, [N[0] + wr[0], N[1] + wr[1]], L.upper, L.fore, ad);
   }
 
   function solve(def, k) {
@@ -286,10 +302,11 @@ const Figures = (() => {
     const dir = [Math.sin(t), -Math.cos(t)];
     const N = [P[0] + dir[0] * L.torso, P[1] + dir[1] * L.torso];
     const H = [N[0] + dir[0] * L.neck, N[1] + dir[1] * L.neck];
-    const leg = ik(P, lerp2(A.F, B.F, k), L.thigh, L.shin, def.kd ?? -1);
-    const leg2 = A.F2 ? ik(P, lerp2(A.F2, B.F2, k), L.thigh, L.shin, def.kd2 ?? def.kd ?? -1) : null;
-    const arm = armAt(N, A, B, k, 'arm', def.ad ?? 1);
-    const arm2 = armAt(N, A, B, k, 'arm2', def.ad2 ?? def.ad ?? 1);
+    const side = !def.front; // sidovy: anatomiska regler, framifrån: angivna riktningar
+    const leg = ikAnat(P, lerp2(A.F, B.F, k), L.thigh, L.shin, side ? 'leg' : def.kd);
+    const leg2 = A.F2 ? ikAnat(P, lerp2(A.F2, B.F2, k), L.thigh, L.shin, side ? 'leg' : (def.kd2 ?? def.kd)) : null;
+    const arm = armAt(N, A, B, k, 'arm', side && !def.offPlane ? 'arm' : (def.ad ?? 1));
+    const arm2 = armAt(N, A, B, k, 'arm2', side ? 'arm' : (def.ad2 ?? def.ad ?? 1));
     const W = arm.end;
     const bellAt = (a) => {
       if (def.kb === 'down') return [a.end[0], a.end[1] + L.bell + 3];
@@ -448,5 +465,24 @@ const Figures = (() => {
     return true;
   }
 
-  return { match, mount, play, stop, pose, keys: () => Object.keys(DEFS) };
+  // Kontroll: armbågar angivna med vinklar som böjs åt fel håll (för test)
+  function audit() {
+    const bad = [];
+    for (const [key, def] of Object.entries(DEFS)) {
+      if (def.front || def.offPlane) continue;
+      for (const k of [0, 0.25, 0.5, 0.75, 1]) {
+        const j = solve(def, k);
+        for (const [nm, a] of [['arm', { mid: j.E, end: j.W }], ['arm2', j.arm2]]) {
+          if (!a || (!def.A[nm] && nm === 'arm2')) continue;
+          if (!def.A[nm]) continue; // wr-armar styrs av ikAnat
+          const u = [a.mid[0] - j.N[0], a.mid[1] - j.N[1]], f = [a.end[0] - a.mid[0], a.end[1] - a.mid[1]];
+          const ang = Math.atan2(cross(u, f), u[0] * f[0] + u[1] * f[1]) * 180 / Math.PI;
+          if (ang > 8) bad.push(`${key} ${nm} k=${k}: armbåge översträckt ${ang.toFixed(0)}°`);
+        }
+      }
+    }
+    return bad;
+  }
+
+  return { match, mount, play, stop, pose, audit, keys: () => Object.keys(DEFS) };
 })();

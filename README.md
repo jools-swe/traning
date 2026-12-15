@@ -1,8 +1,8 @@
 # KÖTTA
 
-En snorenkel träningsapp för telefonen. Du trycker på Starta och kör.
+En snorenkel träningsapp för telefonen. Du trycker på Börja kötta! och kör.
 
-- **Pass:** tryck på pilen bredvid Starta för att byta pass eller skapa ett nytt. Pennan konfigurerar passet. Rekord och historik finns under Statistik.
+- **Pass:** tryck på pilen bredvid Börja kötta! för att byta pass eller skapa ett nytt. Pennan konfigurerar passet. Rekord och historik finns under Statistik.
 - **Övningar:** väljs ur ett bibliotek med ett sextiotal vanliga övningar. Sökningen fungerar på svenska och engelska. Saknas en övning skapar du en egen, och den hamnar i ditt bibliotek. Samma namn varje gång gör att rekorden går att jämföra. Alla övningar i biblioteket har en animation, och egna övningar med en orange prick har också fått en. Övriga visar en pulserande glöd. Knapparna överst filtrerar på utrustning, och appen kommer ihåg ditt senaste val.
   - **AMRAP**: övningar med X reps var, 15/20/30 min med en timer som löper hela passet. Rundor sparas med upplägget (övningar, reps, vikt). Rekord jämförs bara mot samma upplägg, och äldre upplägg syns grupperade i historiken.
   - **Set & reps**: uppvärmning och övningar med set, reps eller tid, vikt och vila. Gjorda pass loggas.

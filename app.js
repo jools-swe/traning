@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-17d';
+const APP_VERSION = '2026-12-17e';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -638,7 +638,7 @@ const PEP = {
     'Soffan har saknat dig. Den får fortsätta sakna.',
     'Kettlebellen undrar om du har flyttat.',
     'Dina muskler har gjort en saknadsanmälan.',
-    'Starta innan du hinner komma på en ursäkt.',
+    'Börja innan du hinner komma på en ursäkt.',
     'Ingen ursäkt är bra nog idag. Inte ens din.',
     'Mormor lyfter tyngre än du. Bevisa motsatsen.',
     'Garaget är kallt. Bli varm på riktigt.',
@@ -707,7 +707,7 @@ function renderHome() {
   const empty = !p;
   document.querySelector('.start-bar').classList.toggle('is-empty', empty);
   $('pass-picker').hidden = empty;
-  $('start-title').textContent = empty ? 'Lägg till pass' : 'Starta';
+  $('start-title').textContent = empty ? 'Lägg till pass' : 'Börja kötta!';
   if (empty) {
     $('start').disabled = false;
     $('home-summary').textContent = 'Skapa ditt första pass';
@@ -716,7 +716,7 @@ function renderHome() {
   // Pass utan övningar: Starta blir "Lägg till övningar" och öppnar redigeringen
   const ok = passReady(p);
   $('start').disabled = false;
-  $('start-title').textContent = ok ? 'Starta' : 'Lägg till övningar';
+  $('start-title').textContent = ok ? 'Börja kötta!' : 'Lägg till övningar';
   $('home-summary').textContent = joinDot(p.name, ok ? shortSummary(p) : 'inga övningar än');
 }
 
