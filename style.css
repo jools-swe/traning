@@ -489,3 +489,7 @@ body::before {
   padding-bottom: calc(var(--safe-b) + 16px + var(--sheet-overhang));
   max-height: calc(100dvh - var(--top) - 12px + var(--sheet-overhang));
 }
+
+.done-choice { display: grid; gap: 10px; width: min(100%, 320px); margin-top: 24px; }
+.done-choice .pill-btn { width: 100%; }
+.done-choice .pill-btn { margin-top: 0; }

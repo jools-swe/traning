@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-15e';
+const APP_VERSION = '2026-12-15f';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -632,9 +632,23 @@ function quitWorkout() {
 
 let doneResult = null;
 
-function showDone({ score = '', summary = '', badge = '', result = null }) {
-  doneResult = result;
-  $('done-discard').hidden = !result;
+let pendingResult = null; // avbrutet pass som väntar på Spara / Spara inte
+
+function saveResult(result) {
+  history.push(result);
+  if (history.length > MAX_HISTORY) history = history.slice(-MAX_HISTORY);
+  saveHistory();
+}
+
+function showDone({ score = '', summary = '', badge = '', result = null, aborted = false }) {
+  doneResult = aborted ? null : result;
+  pendingResult = aborted ? result : null;
+  $('done-title').textContent = aborted ? 'Avbrutet' : 'Klart.';
+  $('done-choice').hidden = !aborted;
+  $('done-save').hidden = !result; // inget att spara om inget hann göras
+  $('done-skip').textContent = result ? 'Spara inte' : 'Till start';
+  $('done-close').hidden = aborted;
+  $('done-discard').hidden = aborted || !result;
   $('done-score').textContent = score;
   $('done-score').hidden = !score;
   $('done-summary').textContent = summary;
@@ -819,20 +833,30 @@ function amrapTick() {
   renderAmrapClock();
 }
 
+// early = avbrutet med Avsluta. Då sparas inget förrän du väljer Spara passet.
 function finishAmrap(early = false) {
-  const elapsedS = Math.round((run.totalMs - Math.max(0, run.endAt - now())) / 1000);
-  const result = { pid: run.pid, d: new Date().toISOString(), min: run.minutes, kg: run.weight, r: run.round, x: run.ex, n: run.names.length, e: early ? Math.max(1, elapsedS) : null, reps: run.reps, ex: run.names.slice() };
+  const working = run.phase === 'work';
+  const elapsedS = working ? Math.round((run.totalMs - Math.max(0, run.endAt - now())) / 1000) : 0;
+  const didSomething = working && (run.round > 0 || run.ex > 0);
+  const result = didSomething || !early
+    ? { pid: run.pid, d: new Date().toISOString(), min: run.minutes, kg: run.weight, r: run.round, x: run.ex, n: run.names.length, e: early ? Math.max(1, elapsedS) : null, reps: run.reps, ex: run.names.slice() }
+    : null;
   const prevBest = run.best;
-  history.push(result);
-  if (history.length > MAX_HISTORY) history = history.slice(-MAX_HISTORY);
-  saveHistory();
   stopRun();
   run = null;
+  if (result && !early) saveResult(result);
   let badge = '';
-  if (!prevBest) badge = 'Första resultatet med det här upplägget';
-  else if (better(result, prevBest)) badge = 'Nytt rekord!';
-  else badge = `Rekord: ${fmtScore(prevBest)}`;
-  showDone({ score: fmtScore(result), summary: joinDot(`AMRAP ${result.min} min`, fmtKg(result.kg), early && `avslutat efter ${fmtTime(result.e)}`), badge, result });
+  if (result) {
+    const wouldBeRecord = !prevBest || better(result, prevBest);
+    if (!prevBest) badge = early ? 'Blir första resultatet med det här upplägget' : 'Första resultatet med det här upplägget';
+    else if (wouldBeRecord) badge = early ? 'Blir nytt rekord om du sparar!' : 'Nytt rekord!';
+    else badge = `Rekord: ${fmtScore(prevBest)}`;
+  }
+  showDone({
+    score: result ? fmtScore(result) : '',
+    summary: result ? joinDot(`AMRAP ${result.min} min`, fmtKg(result.kg), early && `avbrutet efter ${fmtTime(result.e)}`) : 'Inget hann göras – inget att spara.',
+    badge, result, aborted: early,
+  });
 }
 
 /* ---------- Eget pass ---------- */
@@ -930,24 +954,28 @@ function customBack() {
   enterStep(j);
 }
 
-function finishCustom() {
+function finishCustom(early = false) {
   const dur = Math.round((Date.now() - run.startedAt) / 1000);
-  const sets = run.steps.filter((s) => s.kind === 'work').length;
-  const result = { kind: 'sets', pid: run.pid, d: new Date().toISOString(), dur, sets };
-  history.push(result);
-  if (history.length > MAX_HISTORY) history = history.slice(-MAX_HISTORY);
-  saveHistory();
+  // Avbrutet: räkna bara set som hunnit klaras (steg före det nuvarande).
+  const doneSteps = early ? run.steps.slice(0, run.i) : run.steps;
+  const sets = doneSteps.filter((s) => s.kind === 'work').length;
+  const result = sets > 0 ? { kind: 'sets', pid: run.pid, d: new Date().toISOString(), dur, sets } : null;
   stopRun();
   run = null;
-  showDone({ summary: `${Math.max(1, Math.round(dur / 60))} min · ${sets} set`, result });
+  if (result && !early) saveResult(result);
+  showDone({
+    summary: result ? joinDot(`${Math.max(1, Math.round(dur / 60))} min`, `${sets} set`, early && 'avbrutet') : 'Inget hann göras – inget att spara.',
+    result, aborted: early,
+  });
 }
 
 /* Avsluta kräver att man håller inne X – så man inte råkar avbryta. */
 // AMRAP: avsluta tidigt och spara det du hunnit. Annars: avbryt utan att spara.
+// Avsluta i förtid: visa vad du hann och låt dig välja Spara passet / Spara inte.
 function onQuit() {
   if (!run) return;
-  if (run.type === 'amrap' && run.phase === 'work' && (run.round > 0 || run.ex > 0)) finishAmrap(true);
-  else quitWorkout();
+  if (run.type === 'amrap') finishAmrap(true);
+  else finishCustom(true);
 }
 
 function setupHoldToQuit() {
@@ -1573,6 +1601,13 @@ function init() {
   $('close-global').addEventListener('click', () => { saveConfig(); renderHome(); show('home'); });
   $('close-settings').addEventListener('click', () => { saveConfig(); renderHome(); show('home'); });
   $('done-close').addEventListener('click', () => { renderHome(); show('home'); });
+  $('done-save').addEventListener('click', () => {
+    if (pendingResult) saveResult(pendingResult);
+    pendingResult = null;
+    renderHome();
+    show('home');
+  });
+  $('done-skip').addEventListener('click', () => { pendingResult = null; renderHome(); show('home'); });
   $('done-discard').addEventListener('click', () => {
     if (doneResult && confirm('Radera resultatet från det här passet?')) {
       history = history.filter((h) => h !== doneResult);

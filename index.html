@@ -73,10 +73,15 @@
 
   <!-- KLART -->
   <main id="view-done" class="view done" hidden>
-    <h1 class="done-title">Klart.</h1>
+    <h1 id="done-title" class="done-title">Klart.</h1>
     <p id="done-score" class="done-score"></p>
     <p id="done-summary" class="muted"></p>
     <p id="done-badge" class="done-badge"></p>
+    <!-- Avbrutet pass: välj spara / spara inte -->
+    <div id="done-choice" class="done-choice" hidden>
+      <button id="done-save" type="button" class="pill-btn">Spara passet</button>
+      <button id="done-skip" type="button" class="pill-btn secondary">Spara inte</button>
+    </div>
     <button id="done-close" class="pill-btn">Till start</button>
     <button id="done-discard" class="link-btn" hidden>Spara inte resultatet</button>
   </main>
