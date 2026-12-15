@@ -1,4 +1,4 @@
-# Träning
+# KÖTTA
 
 En snorenkel träningsapp för telefonen. Du trycker på Starta och kör.
 

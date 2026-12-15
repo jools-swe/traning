@@ -135,7 +135,9 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .home > * { position: relative; z-index: 1; }
 
 .home-top { display: flex; justify-content: space-between; align-items: center; margin-right: -8px; }
-.home-date { font-size: 12px; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: var(--muted); }
+.brand-wrap { margin: 0; line-height: 0; }
+.brand { display: block; height: 22px; width: auto; overflow: visible; }
+.dash-date { margin: -14px 0 30px; font-size: 16px; color: var(--muted); }
 .top-actions { display: flex; align-items: center; gap: 2px; }
 
 /* Peppen – tryck för en ny */

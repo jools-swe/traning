@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-16f';
+const APP_VERSION = '2026-12-16h';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -682,8 +682,6 @@ function renderHome() {
   const p = activePass();
   if (!pepText) pepText = pickPep();
   $('home-pep').textContent = pepText;
-  const d = new Date().toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
-  $('home-date').textContent = d.charAt(0).toUpperCase() + d.slice(1);
   // Inga pass ännu: Starta blir "Lägg till pass"
   const empty = !p;
   document.querySelector('.start-bar').classList.toggle('is-empty', empty);
@@ -821,16 +819,23 @@ function lastCard() {
   );
 }
 
+function todayText() {
+  const d = new Date().toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
+  return d.charAt(0).toUpperCase() + d.slice(1);
+}
+
 function renderDash() {
   const dash = $('dash');
+  const date = el('p', { class: 'dash-date', text: todayText() });
   if (!history.length) {
     dash.replaceChildren(
+      date,
       weekCard(),
       dashCard('Välkommen', null, el('p', { class: 'dc-line', text: 'Här ser du din vecka, senaste pass och rekord när du kört ditt första pass.' })),
     );
     return;
   }
-  dash.replaceChildren(...[weekCard(), lastCard(), recordsCard()].filter(Boolean));
+  dash.replaceChildren(...[date, weekCard(), lastCard(), recordsCard()].filter(Boolean));
 }
 
 /* ---------- Gemensamt för båda passtyperna ---------- */
