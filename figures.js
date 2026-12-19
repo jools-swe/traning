@@ -136,6 +136,17 @@ const Figures = (() => {
     burpee: { period: 2000, gear: 'none',
       A: { P: [98, 94], F: [100, 176], t: 0, wr: [-2, -58] },
       B: PLANK },
+    // Navy Seal: burpee ner → 3 mountain climbers per ben → 3 armhävningar → upp i hopp.
+    // seq = lägen i ordning, d = millisekunder till nästa läge.
+    sealburpee: { gear: 'none', seq: (() => {
+      const pl = (d) => ({ ...PLANK, F2: [40, 180], d });
+      const k1 = { ...PLANK, F: [118, 172], F2: [40, 180], d: 300 };
+      const k2 = { ...PLANK, F: [40, 180], F2: [118, 172], d: 300 };
+      const down = { P: [122, 162], F: [40, 180], F2: [40, 180], t: 77, wr: [-10, 30], d: 380 };
+      const jump = { P: [98, 94], F: [100, 176], F2: [96, 176], t: 0, wr: [-2, -58], d: 420 };
+      const crouch = (d) => ({ P: [94, 148], F: [110, 180], F2: [104, 180], t: 55, wr: [0, 58], d });
+      return [jump, crouch(320), pl(260), k1, k2, k1, k2, k1, { ...k2, d: 260 }, pl(380), down, pl(380), down, pl(380), down, pl(360), crouch(440)];
+    })() },
     mountain: { period: 900, gear: 'none', toe: false,
       A: with_(PLANK, { F: [40, 180], F2: [118, 172] }),
       B: with_(PLANK, { F: [118, 172], F2: [40, 180] }) },
@@ -181,6 +192,15 @@ const Figures = (() => {
       B: { P: [95, 112], F: [118, 140], t: 18, arm: [50, 70], F2: [132, 172], arm2: [80, 100] } },
   };
 
+  // Sekvenser: förbered delsteg (A→B) en gång, så att ritningen bara slår upp dem.
+  for (const def of Object.values(DEFS)) {
+    if (!def.seq) continue;
+    const q = def.seq;
+    def.A = q[0]; def.B = q[1];
+    def.segs = q.map((A, i) => ({ ...def, A, B: q[(i + 1) % q.length], dur: A.d }));
+    def.period = def.segs.reduce((sum, x) => sum + x.dur, 0);
+  }
+
   // Ordningen spelar roll: specifika namn först, breda sist.
   const MATCHERS = [
     ['thruster', /thruster/],
@@ -213,6 +233,7 @@ const Figures = (() => {
     ['backsquat', /back squat/],
     ['airsquat', /air squat/],
     ['squat', /squat|knäböj|goblet/],
+    ['sealburpee', /navy seal|seal burpee/],
     ['burpee', /burpee/],
     ['mountain', /mountain|bergsklätt/],
     ['plank', /plank|planka/],
@@ -412,11 +433,20 @@ const Figures = (() => {
   const FRAME_MS = 1000 / 30 - 2;
   let lastDraw = 0;
 
+  // Sekvens: hitta aktuellt delsteg och glid mjukt mellan dess två lägen.
+  function drawSeq(def, gear, t) {
+    let i = 0;
+    while (i < def.segs.length - 1 && t >= def.segs[i].dur) { t -= def.segs[i].dur; i++; }
+    const seg = def.segs[i];
+    draw(seg, gear, (1 - Math.cos(Math.min(1, t / seg.dur) * Math.PI)) / 2);
+  }
+
   function frame(ts) {
     if (!currentDef) return;
     raf = requestAnimationFrame(frame);
     if (ts - lastDraw < FRAME_MS) return;
     lastDraw = ts;
+    if (currentDef.segs) { drawSeq(currentDef, currentGear, (ts - t0) % currentDef.period); return; }
     const phase = ((ts - t0) % currentDef.period) / currentDef.period;
     const k = (1 - Math.cos(phase * 2 * Math.PI)) / 2; // mjuk in/ut, A→B→A
     draw(currentDef, currentGear, k);
@@ -457,7 +487,9 @@ const Figures = (() => {
     currentDef = DEFS[key];
     setProps(currentDef);
     setDepth(currentDef);
-    draw(currentDef, gear || currentDef.gear || 'kb', k);
+    const g = gear || currentDef.gear || 'kb';
+    if (currentDef.segs) drawSeq(currentDef, g, k * currentDef.period * 0.999);
+    else draw(currentDef, g, k);
     currentDef = null;
     return true;
   }

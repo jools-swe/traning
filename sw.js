@@ -5,7 +5,7 @@
    → Ny version syns direkt när du har nät, och appen fungerar ändå offline i garaget.
    Byt CACHE-namnet bara om du vill tömma allt sparat och börja om. */
 
-const CACHE = 'traning-v15';
+const CACHE = 'traning-v16';
 // Med en sparad kopia väntar vi högst så här länge på nätet (dålig täckning i garaget).
 const NETWORK_TIMEOUT_MS = 1500;
 const ASSETS = [

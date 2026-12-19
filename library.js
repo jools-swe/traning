@@ -70,6 +70,7 @@ const Library = (() => {
     ['Jump squat', 'bw', 'upphopp, hoppande knäböj'],
     ['Lunge', 'bw', 'utfall, utfallssteg'],
     ['Burpee', 'bw', 'burpees'],
+    ['Navy Seal burpee', 'bw', 'navy seal, seal burpee, burpees'],
     ['Plank', 'bw', 'planka'],
     ['Sit-up', 'bw', 'situps, magövning'],
     ['Crunch', 'bw', 'crunches, magövning'],
