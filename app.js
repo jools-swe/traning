@@ -8,7 +8,7 @@
    ========================================================= */
 
 // Höj vid varje ny version – syns längst ner under inställningar.
-const APP_VERSION = '2026-12-29c';
+const APP_VERSION = '2026-12-29d';
 
 const STORAGE_KEY = 'traning.config.v1';
 const HISTORY_KEY = 'traning.history.v1';
@@ -49,7 +49,8 @@ const LEGACY_SETS_ID = 'p-sets';
 
 /* Datamodell:
    config = { activeId, passes: [pass, …], prep, sound }
-   pass   = { id, name, type: 'amrap', minutes, reps, exercises: [namn], kgs: [vikt|null per övning] }
+   pass   = { id, name, type: 'amrap', minutes, reps, exercises: [namn], kgs: [vikt|null], repsList: [reps] }
+            (reps = standard för nya övningar, repsList/kgs = per övning) 
           | { id, name, type: 'sets', warmup: [övning], exercises: [övning], restBetween }
    history = [{ pid, … }]  – varje resultat hör till ett pass via pid. */
 const DEFAULT_CONFIG = {
@@ -122,16 +123,20 @@ function cleanAmrap(raw) {
   const o = isObj(raw) ? raw : DEFAULT_AMRAP;
   const names = Array.isArray(o.exercises) ? o.exercises : [];
   // Vikt per övning. Äldre pass hade en vikt för hela passet – den gäller då alla övningar.
+  // Samma för reps: äldre pass hade samma antal på alla övningar.
   const kgs = Array.isArray(o.kgs) && o.kgs.length === names.length ? o.kgs : null;
+  const rl = Array.isArray(o.repsList) && o.repsList.length === names.length ? o.repsList : null;
   const base = cleanWeight(o.weight);
-  const pairs = names.slice(0, LIMITS.items)
-    .map((n, i) => [cleanName(n).trim(), kgs ? cleanWeight(kgs[i]) : base])
+  const reps = clampInt(o.reps, 1, LIMITS.amrapReps, 10);
+  const rows = names.slice(0, LIMITS.items)
+    .map((n, i) => [cleanName(n).trim(), kgs ? cleanWeight(kgs[i]) : base, rl ? clampInt(rl[i], 1, LIMITS.amrapReps, reps) : reps])
     .filter(([n]) => n);
   return {
     minutes: AMRAP_MINUTES.includes(Number(o.minutes)) ? Number(o.minutes) : 20,
-    reps: clampInt(o.reps, 1, LIMITS.amrapReps, 10),
-    exercises: pairs.map(([n]) => n),
-    kgs: pairs.map(([, k]) => k),
+    reps,
+    exercises: rows.map(([n]) => n),
+    kgs: rows.map(([, k]) => k),
+    repsList: rows.map(([, , r]) => r),
   };
 }
 
@@ -206,15 +211,20 @@ function cleanResult(o) {
   };
 }
 
-// Övningarna som var med (null = äldre resultat från innan detta sparades)
-// och vikten per övning (null = äldre resultat, då gäller kg för alla).
+// Övningarna som var med (null = äldre resultat från innan detta sparades), vikt och reps
+// per övning (null = äldre resultat, då gäller kg och reps för alla).
 function cleanResultEx(o) {
-  if (!Array.isArray(o.ex)) return { ex: null, kgs: null };
+  if (!Array.isArray(o.ex)) return { ex: null, kgs: null, repsList: null };
   const kgs = Array.isArray(o.kgs) && o.kgs.length === o.ex.length ? o.kgs : null;
-  const pairs = o.ex.slice(0, LIMITS.items)
-    .map((n, i) => [cleanName(n).trim(), kgs ? cleanWeight(kgs[i]) : null])
+  const rl = Array.isArray(o.repsList) && o.repsList.length === o.ex.length ? o.repsList : null;
+  const rows = o.ex.slice(0, LIMITS.items)
+    .map((n, i) => [cleanName(n).trim(), kgs ? cleanWeight(kgs[i]) : null, rl ? clampInt(rl[i], 1, LIMITS.amrapReps, 1) : null])
     .filter(([n]) => n);
-  return { ex: pairs.map(([n]) => n), kgs: kgs ? pairs.map(([, k]) => k) : null };
+  return {
+    ex: rows.map(([n]) => n),
+    kgs: kgs ? rows.map(([, k]) => k) : null,
+    repsList: rl ? rows.map(([, , r]) => r) : null,
+  };
 }
 
 const cleanHistory = (a) => (Array.isArray(a) ? a.slice(-MAX_HISTORY).map(cleanResult).filter(Boolean) : []);
@@ -289,7 +299,7 @@ const activePass = () => config.passes.find((p) => p.id === config.activeId) || 
 const passHistory = (p = activePass()) => (p ? history.filter((h) => h.pid === p.id) : []);
 
 function currentSetup(minutes, p = activePass()) {
-  return { pid: p.id, min: minutes ?? p.minutes, reps: p.reps, ex: amrapNames(p), kgs: amrapKgs(p) };
+  return { pid: p.id, min: minutes ?? p.minutes, ex: amrapNames(p), kgs: amrapKgs(p), repsList: amrapReps(p) };
 }
 
 /* Vikter: en per övning. Äldre resultat har bara kg (samma för alla). */
@@ -303,14 +313,26 @@ function fmtKgs(kgs) {
   const lo = Math.min(...v), hi = Math.max(...v);
   return lo === hi ? fmtKg(lo) : `${fmtNum(lo)}–${fmtNum(hi)} kg`;
 }
-// Upplägget som jämförs i rekorden: vilka övningar och vikten på var och en (ordningen spelar ingen roll).
-const sigs = new WeakMap();
-function setupSig(o) {
-  let k = sigs.get(o);
+/* Reps: en per övning. Äldre resultat har bara reps (samma för alla) eller inget alls (null). */
+const resultReps = (h) => h.repsList || (h.reps == null ? null : (h.ex || [0]).map(() => h.reps));
+const uniformReps = (list) => (list.every((r) => r === list[0]) ? list[0] : undefined);
+// "10 reps" eller "5–10 reps"
+function fmtReps(list) {
+  if (!list || !list.length) return '';
+  const lo = Math.min(...list), hi = Math.max(...list);
+  return lo === hi ? `${lo} reps` : `${lo}–${hi} reps`;
+}
+
+// Upplägget som jämförs i rekorden: vilka övningar, vikt och reps på var och en (ordningen spelar ingen roll).
+// Resultat utan reps sparade (mycket gamla) jämförs utan reps.
+const sigs = [new WeakMap(), new WeakMap()];
+function setupSig(o, withReps = true) {
+  const cache = sigs[withReps ? 1 : 0];
+  let k = cache.get(o);
   if (k === undefined) {
-    const kgs = resultKgs(o);
-    k = o.ex.map((n, i) => `${n.trim().toLowerCase()}@${kgs[i] || 0}`).sort().join('\n');
-    sigs.set(o, k);
+    const kgs = resultKgs(o), reps = withReps ? resultReps(o) : null;
+    k = o.ex.map((n, i) => `${n.trim().toLowerCase()}@${kgs[i] || 0}${reps ? `x${reps[i]}` : ''}`).sort().join('\n');
+    cache.set(o, k);
   }
   return k;
 }
@@ -318,18 +340,22 @@ function setupSig(o) {
 function sameSetup(h, setup) {
   if (h.kind === 'sets' || h.pid !== setup.pid) return false;
   if (h.min !== setup.min) return false;
-  if (h.reps != null && h.reps !== setup.reps) return false;
-  // Äldre resultat utan sparad lista: matcha på antal övningar och vikt, mer vet vi inte.
-  if (!h.ex) return h.n === setup.ex.length && uniformKg(setup.kgs) === (h.kg || null);
-  return setupSig(h) === setupSig(setup);
+  const withReps = !!resultReps(h);
+  // Resultat utan sparade reps kördes med samma reps på alla övningar.
+  if (!withReps && uniformReps(setup.repsList) === undefined) return false;
+  // Äldre resultat utan sparad lista: matcha på antal övningar, vikt och reps, mer vet vi inte.
+  if (!h.ex) return h.n === setup.ex.length && uniformKg(setup.kgs) === (h.kg || null) && (!withReps || uniformReps(setup.repsList) === h.reps);
+  return setupSig(h, withReps) === setupSig(setup, withReps);
 }
 
 // Samma upplägg mellan två sparade pass (för rekord som inte gäller nuvarande upplägg).
 function sameAs(a, b) {
   if (a.pid !== b.pid || a.kind === 'sets' || b.kind === 'sets') return false;
   if (a.min !== b.min) return false;
-  if (a.reps != null && b.reps != null && a.reps !== b.reps) return false;
-  if (a.ex && b.ex) return setupSig(a) === setupSig(b);
+  const withReps = !!resultReps(a) && !!resultReps(b);
+  if (!withReps && [a, b].some((x) => resultReps(x) && uniformReps(resultReps(x)) === undefined)) return false;
+  if (a.ex && b.ex) return setupSig(a, withReps) === setupSig(b, withReps);
+  if (withReps && uniformReps(resultReps(a)) !== uniformReps(resultReps(b))) return false;
   return a.n === b.n && uniformKg(resultKgs(a)) === uniformKg(resultKgs(b));
 }
 
@@ -344,6 +370,7 @@ function bestFor(setup) {
 
 const amrapNames = (p = activePass()) => (p.exercises || []).map((s) => String(s).trim()).filter(Boolean);
 const amrapKgs = (p = activePass()) => (p.exercises || []).map((_, i) => (p.kgs && p.kgs[i]) || null);
+const amrapReps = (p = activePass()) => (p.exercises || []).map((_, i) => (p.repsList && p.repsList[i]) || p.reps);
 // Kroppsvikt och kondition får ingen vikt av snabbvalet.
 const isBodyweight = (name) => { const it = Library.find(name); return !!it && (it.eq === 'bw' || it.eq === 'cardio'); };
 
@@ -1054,7 +1081,7 @@ function startAmrap() {
   const names = amrapNames(a);
   if (!names.length) return;
   beginRun({
-    type: 'amrap', pid: a.id, names, reps: a.reps, kgs: amrapKgs(a), minutes: a.minutes,
+    type: 'amrap', pid: a.id, names, repsList: amrapReps(a), kgs: amrapKgs(a), minutes: a.minutes,
     totalMs: a.minutes * 60_000, phase: 'prep', endAt: now() + config.prep * 1000,
     ex: 0, round: 0, lockUntil: 0, lastBeep: null, shownSec: null, warned: false,
     best: bestFor(currentSetup()),
@@ -1097,9 +1124,11 @@ function renderAmrap() {
   v.classList.add('amrap-layout');
 
   // Överst: passets ramar + tiden. I mitten: runda, övning och nästa.
-  $('run-count').textContent = joinDot(`AMRAP ${run.minutes} min`, `${run.reps} reps`, fmtKgs(run.kgs));
-  // Olika vikter: visa vikten vid varje övning. Samma: den står redan överst.
-  const kgAt = (i) => (uniformKg(run.kgs) === undefined ? fmtKg(run.kgs[i]) : '');
+  $('run-count').textContent = joinDot(`AMRAP ${run.minutes} min`, fmtReps(run.repsList), fmtKgs(run.kgs));
+  // Olika reps/vikter: visa dem vid varje övning. Samma: de står redan överst.
+  const kgAt = (i) => joinDot(
+    uniformReps(run.repsList) === undefined && `${run.repsList[i]} reps`,
+    uniformKg(run.kgs) === undefined && fmtKg(run.kgs[i]));
   const withKg = (i) => joinDot(run.names[i], kgAt(i));
   $('run-clock').hidden = false;
   $('run-title').hidden = false;
@@ -1207,7 +1236,7 @@ function finishAmrap(early = false) {
   const elapsedS = working ? Math.round((run.totalMs - Math.max(0, run.endAt - now())) / 1000) : 0;
   const didSomething = working && (run.round > 0 || run.ex > 0);
   const result = didSomething || !early
-    ? { pid: run.pid, d: new Date().toISOString(), min: run.minutes, kg: uniformKg(run.kgs) ?? null, kgs: run.kgs.slice(), r: run.round, x: run.ex, n: run.names.length, e: early ? Math.max(1, elapsedS) : null, reps: run.reps, ex: run.names.slice() }
+    ? { pid: run.pid, d: new Date().toISOString(), min: run.minutes, kg: uniformKg(run.kgs) ?? null, kgs: run.kgs.slice(), r: run.round, x: run.ex, n: run.names.length, e: early ? Math.max(1, elapsedS) : null, reps: uniformReps(run.repsList) ?? null, repsList: run.repsList.slice(), ex: run.names.slice() }
     : null;
   const prevBest = run.best;
   stopRun();
@@ -1222,7 +1251,7 @@ function finishAmrap(early = false) {
   }
   showDone({
     score: result ? fmtScore(result) : '',
-    summary: result ? joinDot(`AMRAP ${result.min} min`, fmtKgs(result.kgs), early && `avbrutet efter ${fmtTime(result.e)}`) : 'Inget hann göras – inget att spara.',
+    summary: result ? joinDot(`AMRAP ${result.min} min`, fmtReps(result.repsList), fmtKgs(result.kgs), early && `avbrutet efter ${fmtTime(result.e)}`) : 'Inget hann göras – inget att spara.',
     badge, result, aborted: early,
   });
 }
@@ -1440,15 +1469,26 @@ function renderAmrapSettings() {
       segmented(AMRAP_MINUTES.map((m) => [m, `${m} min`]), () => a.minutes, (v) => { a.minutes = v; }),
     ),
     el('div', { class: 'grid-2' },
-      numField('Reps per övning', () => a.reps, (v) => { a.reps = v; }, { min: 1, max: LIMITS.amrapReps }),
+      allRepsField(a),
       allKgField(a),
     ),
     el('p', { class: 'muted small', text: 'Rekord räknas per tid, vikt, reps och övningar. Ändrar du något av det börjar en ny rekordserie. De gamla resultaten finns kvar i Statistik.' }),
   );
 }
 
-// Övningslistan i inställningarna är bara en lista. Ändringar görs via kugghjulet –
-// eller, när listan är tom, direkt med knappen som öppnar väljaren.
+// Snabbval: samma reps på alla övningar. Blir också standard för nya övningar.
+function allRepsField(a) {
+  const shown = () => (a.repsList.length ? uniformReps(a.repsList) ?? null : a.reps);
+  const f = numField('Reps, alla', shown, (v) => {
+    a.reps = v;
+    a.repsList = a.repsList.map(() => v);
+    renderAmrapList();
+  }, { min: 1, max: LIMITS.amrapReps });
+  f.id = 'all-reps';
+  f.querySelector('input').placeholder = shown() === null ? 'Olika' : '';
+  return f;
+}
+
 // Snabbval: samma vikt på alla övningar som har vikt (kroppsviktsövningar lämnas ifred).
 // Visar vikten när alla är lika, annars "Olika".
 function allKgField(a) {
@@ -1473,12 +1513,15 @@ function renderAmrapList() {
   $('amrap-list').replaceChildren(...a.exercises.map((name, i) => amrapItem(a, i)));
 }
 
-// Snabbvalet följer med: visar vikten om alla är lika, annars "Olika".
-const refreshAllKg = (a) => { const f = $('all-kg'); if (f) f.replaceWith(allKgField(a)); };
+// Snabbvalen följer med: visar värdet om alla är lika, annars "Olika".
+const refreshAllKg = (a) => {
+  const k = $('all-kg'); if (k) k.replaceWith(allKgField(a));
+  const r = $('all-reps'); if (r) r.replaceWith(allRepsField(a));
+};
 
 function amrapItem(a, i) {
   const name = a.exercises[i];
-  const meta = () => fmtKg(a.kgs[i]) || 'ingen vikt';
+  const meta = () => joinDot(`${a.repsList[i]} reps`, fmtKg(a.kgs[i]));
   const metaEl = el('span', { class: 'item-meta', text: meta() });
   const details = el('details', { class: 'item' },
     el('summary', {}, el('span', { class: 'item-name', text: `${i + 1}. ${name}` }), metaEl),
@@ -1489,6 +1532,7 @@ function amrapItem(a, i) {
           el('span', { text: name }), animDot(name), el('span', { class: 'pick-chev', 'aria-hidden': 'true', text: '›' })),
       ),
       el('div', { class: 'grid-2' },
+        numField('Reps', () => a.repsList[i], (v) => { a.repsList[i] = v; metaEl.textContent = meta(); refreshAllKg(a); }, { min: 1, max: LIMITS.amrapReps }),
         numField('Vikt (kg)', () => a.kgs[i], (v) => { a.kgs[i] = v; metaEl.textContent = meta(); refreshAllKg(a); }, { decimal: true, optional: true }),
       ),
       el('div', { class: 'item-actions' },
@@ -1506,7 +1550,7 @@ function amrapItem(a, i) {
 function moveAmrap(a, i, dir) {
   const j = i + dir;
   if (j < 0 || j >= a.exercises.length) return;
-  for (const arr of [a.exercises, a.kgs]) [arr[i], arr[j]] = [arr[j], arr[i]];
+  for (const arr of [a.exercises, a.kgs, a.repsList]) [arr[i], arr[j]] = [arr[j], arr[i]];
   const oi = amrapOpen.has(i), oj = amrapOpen.has(j);
   amrapOpen.delete(i); amrapOpen.delete(j);
   if (oi) amrapOpen.add(j);
@@ -1519,13 +1563,14 @@ function removeAmrap(a, i) {
   if (!confirm(`Ta bort ${a.exercises[i]}?`)) return;
   a.exercises.splice(i, 1);
   a.kgs.splice(i, 1);
+  a.repsList.splice(i, 1);
   amrapOpen = new Set([...amrapOpen].filter((k) => k !== i).map((k) => (k > i ? k - 1 : k)));
   persist();
   renderAmrapList();
   refreshAllKg(a);
 }
 
-// Nya övningar får snabbvalets vikt – utom kroppsviktsövningar.
+// Nya övningar får snabbvalens reps och vikt (vikt inte på kroppsviktsövningar).
 function addAmrap() {
   const a = activePass();
   const room = LIMITS.items - a.exercises.length;
@@ -1534,7 +1579,8 @@ function addAmrap() {
     title: 'Lägg till övningar', multi: true, max: room,
     onDone: (names) => {
       const common = uniformKg(a.kgs.filter(Boolean)) ?? null;
-      for (const n of names) { a.exercises.push(n); a.kgs.push(isBodyweight(n) ? null : common); }
+      const reps = uniformReps(a.repsList) ?? a.reps;
+      for (const n of names) { a.exercises.push(n); a.kgs.push(isBodyweight(n) ? null : common); a.repsList.push(reps); }
       if (names.length === 1) amrapOpen.add(a.exercises.length - 1);
       persist();
       renderAmrapList();
@@ -1550,9 +1596,9 @@ let showAllHistory = false;
 // Ett pass i historiken: tryck för att se upplägget. star = 'active' (orange) | 'old' (grå) | null
 function historyItem(h, star) {
   const body = el('div', { class: 'hist-body' },
-    el('p', { class: 'muted', text: joinDot(`${h.min} min`, h.reps && `${h.reps} reps`, fmtKgs(resultKgs(h)) || 'ingen vikt angiven', h.e && `avslutat efter ${fmtTime(h.e)}`) }),
+    el('p', { class: 'muted', text: joinDot(`${h.min} min`, fmtReps(resultReps(h)), fmtKgs(resultKgs(h)) || 'ingen vikt angiven', h.e && `avslutat efter ${fmtTime(h.e)}`) }),
     h.ex
-      ? el('ol', { class: 'hist-ex' }, ...h.ex.map((n, i) => el('li', { text: uniformKg(resultKgs(h)) === undefined ? joinDot(n, fmtKg(resultKgs(h)[i])) : n })))
+      ? el('ol', { class: 'hist-ex' }, ...h.ex.map((n, i) => el('li', { text: histExLine(h, n, i) })))
       : el('p', { class: 'muted', text: `${h.n} övningar – vilka sparades inte för det här passet.` }),
     el('button', { type: 'button', class: 'link-btn danger', text: 'Radera det här passet', onclick: () => {
       if (!confirm('Radera det här passet ur historiken?')) return;
@@ -1571,8 +1617,13 @@ function historyItem(h, star) {
   );
 }
 
-const setupLabel = (h) => joinDot(nOvn(h.ex ? h.ex.length : h.n), h.reps && `${h.reps} reps`, fmtKgs(resultKgs(h)) || 'ingen vikt');
-const setupKey = (h) => [h.reps ?? '', h.ex ? setupSig(h) : `n${h.n}@${h.kg || 0}`].join('|');
+// En övning i historiken: reps och vikt visas vid övningen när de skilde sig åt i passet.
+function histExLine(h, n, i) {
+  const reps = resultReps(h), kgs = resultKgs(h);
+  return joinDot(n, reps && uniformReps(reps) === undefined && `${reps[i]} reps`, uniformKg(kgs) === undefined && fmtKg(kgs[i]));
+}
+const setupLabel = (h) => joinDot(nOvn(h.ex ? h.ex.length : h.n), fmtReps(resultReps(h)), fmtKgs(resultKgs(h)) || 'ingen vikt');
+const setupKey = (h) => (h.ex ? setupSig(h, !!resultReps(h)) : `n${h.n}@${h.kg || 0}x${h.reps ?? ''}`);
 
 // Rekordkort: en ruta per tid (15/20/30) för det upplägg du har inställt nu.
 function renderAmrapRecords(box, a) {
@@ -1590,7 +1641,7 @@ function renderAmrapRecords(box, a) {
   });
   box.replaceChildren(
     el('div', { class: 'record-tiles' }, ...tiles),
-    el('p', { class: 'muted small records-setup', text: `Upplägg: ${joinDot(nOvn(amrapNames(a).length), `${a.reps} reps`, fmtKgs(amrapKgs(a)) || 'ingen vikt')}` }),
+    el('p', { class: 'muted small records-setup', text: `Upplägg: ${joinDot(nOvn(amrapNames(a).length), fmtReps(amrapReps(a)), fmtKgs(amrapKgs(a)) || 'ingen vikt')}` }),
   );
 }
 
@@ -1610,7 +1661,7 @@ function renderAmrapHistory(box, a) {
   const currentGroup = el('div', { class: 'hist-group current' },
     el('div', { class: 'group-head' },
       el('span', { class: 'group-title', text: 'Nuvarande upplägg' }),
-      el('span', { class: 'group-sub', text: joinDot(nOvn(amrapNames(a).length), `${a.reps} reps`, fmtKgs(amrapKgs(a)) || 'ingen vikt') }),
+      el('span', { class: 'group-sub', text: joinDot(nOvn(amrapNames(a).length), fmtReps(amrapReps(a)), fmtKgs(amrapKgs(a)) || 'ingen vikt') }),
     ),
     current.length
       ? el('div', { class: 'hist-list' }, ...shown.map((h) => historyItem(h, bestFor(currentSetup(h.min, a)) === h ? 'active' : null)))
@@ -1791,7 +1842,7 @@ function createPass(type) {
   if (config.passes.length >= LIMITS.passes) { alert('Max antal pass nått.'); return; }
   const p = type === 'sets'
     ? cleanPass({ id: newId(), name: 'Nytt pass', type: 'sets', warmup: [], exercises: [], restBetween: 120 })
-    : cleanPass({ id: newId(), name: 'Nytt AMRAP', type: 'amrap', minutes: 20, reps: 10, exercises: [], kgs: [] });
+    : cleanPass({ id: newId(), name: 'Nytt AMRAP', type: 'amrap', minutes: 20, reps: 10, exercises: [], kgs: [], repsList: [] });
   addPass(p, { focusName: true });
 }
 
