@@ -412,6 +412,15 @@ button.rec-row:active, .dc-link:active { opacity: .6; }
 .item { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .item summary { list-style: none; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 16px; cursor: pointer; }
 .item summary::-webkit-details-marker { display: none; }
+/* Chevron: visar att kortet går att fälla ut. Pekar ner, vänds upp när det är öppet. */
+.item summary { align-items: center; }
+.item summary .item-meta { margin-left: auto; }
+.item summary::after {
+  content: ''; flex: none; width: 7px; height: 7px; margin: -4px 2px 0 0;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg); transition: transform .18s ease;
+}
+.item[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
 .item-name { font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-meta { font-size: 15px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .item-body { display: grid; gap: 14px; padding: 0 16px 16px; }
