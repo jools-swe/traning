@@ -156,13 +156,9 @@
       </section>
 
       <section class="group">
-        <div class="group-h">
-          <h2>Övningar</h2>
-          <button id="edit-exercises" type="button" class="icon-btn mini-gear" aria-label="Redigera övningar">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
-          </button>
-        </div>
-        <div id="amrap-list" class="card ex-list"></div>
+        <h2>Övningar</h2>
+        <div id="amrap-list" class="list"></div>
+        <button id="amrap-add" type="button" class="add-btn">+ Lägg till</button>
       </section>
     </div>
 
@@ -231,17 +227,6 @@
   </main>
 
   <!-- REDIGERA AMRAP-ÖVNINGAR -->
-  <main id="view-exercises" class="view settings" hidden>
-    <header class="settings-top">
-      <button id="ex-cancel" type="button" class="icon-btn close-btn" aria-label="Avbryt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-      <h1>Övningar</h1>
-      <button id="ex-save" type="button" class="pill-btn small">Spara</button>
-    </header>
-    <p class="muted small ex-hint">Tryck på en övning för att byta den. Ändrar du vilka övningar som ingår börjar en ny rekordserie.</p>
-    <div id="ex-edit-list" class="list"></div>
-    <button id="ex-add" type="button" class="add-btn">+ Lägg till övning</button>
-  </main>
-
   <!-- Sheet: val för Alla pass (fler funktioner kan läggas till här) -->
   <div id="sheet-history" class="sheet-wrap" hidden>
     <div class="sheet-backdrop" data-close></div>
@@ -266,6 +251,9 @@
       <input id="picker-search" class="picker-search" type="search" placeholder="Sök – håll inne för att se" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" maxlength="40" aria-label="Sök övning">
       <div id="picker-filters" class="picker-filters" role="group" aria-label="Filtrera på utrustning"></div>
       <div id="picker-list" class="picker-list"></div>
+      <div id="picker-foot" class="picker-foot" hidden>
+        <button id="picker-add" type="button" class="pill-btn" disabled>Lägg till</button>
+      </div>
     </div>
   </div>
 

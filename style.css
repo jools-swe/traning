@@ -425,16 +425,6 @@ button.rec-row:active, .dc-link:active { opacity: .6; }
 .ex-row { display: flex; align-items: baseline; gap: 10px; padding: 11px 0; font-size: 17px; }
 .ex-row + .ex-row { border-top: 1px solid var(--line); }
 .ex-name { overflow-wrap: anywhere; flex: 1; min-width: 0; }
-/* Vikt per övning i AMRAP-listan */
-.ex-list .ex-row { align-items: center; padding: 7px 0; }
-.kg-field { display: flex; align-items: center; gap: 4px; flex: none; color: var(--muted); font-size: 15px; }
-.kg-input {
-  width: 58px; padding: 8px 6px; text-align: right; font: inherit; font-size: 17px; color: var(--text);
-  background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
-  font-variant-numeric: tabular-nums; -webkit-user-select: text; user-select: text;
-}
-.kg-input:focus { outline: none; border-color: var(--accent); }
-.kg-input::placeholder { color: var(--muted); }
 .ex-hint { margin: 16px 4px 14px; }
 .name-row { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 14px; background: var(--surface); border-radius: 12px; }
 .name-num { width: 18px; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -590,7 +580,7 @@ html.modal-open body::before { display: none; }
 /* ---------- Övningsväljaren och biblioteket ---------- */
 .picker .sheet {
   height: calc(100dvh - var(--top) - 12px + var(--sheet-overhang));
-  grid-template-rows: auto auto auto auto 1fr; overflow: hidden;
+  grid-template-rows: auto auto auto auto 1fr auto; overflow: hidden;
 }
 .picker-head { position: relative; display: grid; place-items: center; min-height: 36px; }
 .picker-head .sheet-title { padding: 0 84px; text-align: center; }
@@ -625,7 +615,14 @@ html.modal-open body::before { display: none; }
 .pick-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 14px 16px; text-align: left; font-size: 17px; }
 .pick-main:active { background: var(--line); }
 .pick-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pick-added { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--accent-2); }
+.pick-check {
+  margin-left: auto; flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--accent); color: var(--accent-ink); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.pick-row.selected .pick-name { color: var(--accent-2); }
+.picker-foot { padding-top: 4px; }
+.picker-foot .pill-btn { width: 100%; }
+.picker-foot .pill-btn:disabled { opacity: .35; }
 .pick-row .mini-btn { margin-right: 6px; }
 .pick-create {
   width: 100%; margin-top: 14px; padding: 14px 16px; border-radius: 14px; text-align: left; font-size: 17px;
